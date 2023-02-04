@@ -1,0 +1,37 @@
+name: Runway Weave CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  rust-and-web:
+    name: Build, Test, and Verify (${{ matrix.os }})
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Build and test workspace
+        run: |
+          cargo build --workspace --release
+          cargo test --workspace --release
+
+      - name: Typecheck web frontend
+        run: |
+          if [ -d web/src ]; then npx --yes -p typescript tsc -p web/tsconfig.json; fi
+
+      - name: Run style lint
+        run: python3 scripts/lint_docs.py

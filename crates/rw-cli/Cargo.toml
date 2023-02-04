@@ -1,0 +1,21 @@
+[package]
+name = "runway-weave-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "runway-weave"
+path = "src/main.rs"
+
+[dependencies]
+rw-schema = { path = "../rw-schema" }
+rw-heathrow = { path = "../rw-heathrow" }
+rw-sim = { path = "../rw-sim" }
+rw-opt = { path = "../rw-opt" }
+rw-verify = { path = "../rw-verify" }
+rw-acceptance = { path = "../rw-acceptance" }
+rw-server = { path = "../rw-server" }
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true

@@ -1,0 +1,9 @@
+target/
+web/dist/
+web/node_modules/
+evidence/soak_24h/
+evidence/tmp/
+dist_pkg/
+.DS_Store
+*.log
+*.tmp
