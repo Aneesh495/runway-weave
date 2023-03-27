@@ -65,7 +65,7 @@ pub fn solve_exact_small_window(
     let n = scenario.flights.len();
     let mut used = vec![false; n];
     let mut chosen: Vec<PartialChoice> = Vec::with_capacity(n);
-    let mut tracker = RunwayExecutionTracker::new();
+    let tracker = RunwayExecutionTracker::new();
     let mut in_block_map: BTreeMap<String, SimInstant> = BTreeMap::new();
     let mut cancelled_map: BTreeMap<String, bool> = BTreeMap::new();
 
