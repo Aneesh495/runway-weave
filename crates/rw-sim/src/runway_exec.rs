@@ -13,12 +13,13 @@ pub struct RunwayLastOp {
     pub occupancy_end: SimInstant,
 }
 
-/// Stateful dual-runway timeline tracker enforcing alternation, closures, wake, and occupancy.
+/// Stateful dual-runway timeline tracker enforcing alternation, closures, wake, occupancy, and frozen slot reservations.
 #[derive(Debug, Clone)]
 pub struct RunwayExecutionTracker {
     pub north_last: Option<RunwayLastOp>,
     pub south_last: Option<RunwayLastOp>,
     pub last_global_op_time: Option<SimInstant>,
+    pub frozen_reservations: Vec<(PhysicalRunway, MovementKind, WakeCategory, SimInstant, SimInstant)>,
 }
 
 impl RunwayExecutionTracker {
@@ -27,7 +28,20 @@ impl RunwayExecutionTracker {
             north_last: None,
             south_last: None,
             last_global_op_time: None,
+            frozen_reservations: Vec::new(),
         }
+    }
+
+    pub fn add_frozen_reservation(
+        &mut self,
+        rwy: PhysicalRunway,
+        kind: MovementKind,
+        wake: WakeCategory,
+        start_time: SimInstant,
+        occ_end: SimInstant,
+    ) {
+        self.frozen_reservations
+            .push((rwy, kind, wake, start_time, occ_end));
     }
 
     pub fn last_for(&self, rwy: PhysicalRunway) -> Option<RunwayLastOp> {
@@ -142,6 +156,26 @@ impl RunwayExecutionTracker {
                 }
             }
 
+            // Do not allow a non-frozen slot to encroach on a pre-committed frozen reservation.
+            let mut hit_frozen = false;
+            for &(fr_rwy, fr_kind, fr_wake, fr_start, fr_occ_end) in &self.frozen_reservations {
+                if fr_rwy != rwy {
+                    continue;
+                }
+                let sep_before = ruleset.required_separation_secs(kind, wake, fr_kind, fr_wake);
+                let sep_after = ruleset.required_separation_secs(fr_kind, fr_wake, kind, wake);
+                let conflict_start = fr_start.add_secs(-sep_before).min(fr_start.add_secs(-occ));
+                let conflict_end = fr_start.add_secs(sep_after).max(fr_occ_end);
+                if t > conflict_start && t < conflict_end {
+                    t = conflict_end;
+                    hit_frozen = true;
+                    break;
+                }
+            }
+            if hit_frozen {
+                continue;
+            }
+
             return Some(t);
         }
 
@@ -180,11 +214,16 @@ impl RunwayExecutionTracker {
     }
 
     pub fn commit(&mut self, rwy: PhysicalRunway, op: RunwayLastOp) {
-        match rwy {
-            PhysicalRunway::North => self.north_last = Some(op),
-            PhysicalRunway::South => self.south_last = Some(op),
+        let slot = match rwy {
+            PhysicalRunway::North => &mut self.north_last,
+            PhysicalRunway::South => &mut self.south_last,
+        };
+        if slot.is_none_or(|prev| op.start_time >= prev.start_time) {
+            *slot = Some(op);
         }
-        self.last_global_op_time = Some(op.start_time);
+        if self.last_global_op_time.is_none_or(|t| op.start_time >= t) {
+            self.last_global_op_time = Some(op.start_time);
+        }
     }
 }
 

@@ -15,6 +15,7 @@ pub struct ResourceOccupancy {
 pub struct GroundOpsTracker {
     pub stand_occupancies: BTreeMap<TerminalId, Vec<ResourceOccupancy>>,
     pub deicing_intervals: Vec<TimeWindow>,
+    pub peak_stands: BTreeMap<TerminalId, usize>,
 }
 
 impl GroundOpsTracker {
@@ -22,6 +23,7 @@ impl GroundOpsTracker {
         Self {
             stand_occupancies: BTreeMap::new(),
             deicing_intervals: Vec::new(),
+            peak_stands: BTreeMap::new(),
         }
     }
 
@@ -59,6 +61,8 @@ impl GroundOpsTracker {
         for &term in &candidates {
             let cap = self.effective_capacity(airport, env, term, desired_start);
             let occs = self.stand_occupancies.entry(term).or_default();
+            // Prune expired stand intervals before desired_start to keep simulation O(N).
+            occs.retain(|o| o.window.end > desired_start);
             let active_at_desired = occs
                 .iter()
                 .filter(|o| o.window.start <= desired_start.add_secs(dur) && o.window.end > desired_start)
@@ -70,6 +74,8 @@ impl GroundOpsTracker {
                         window: win,
                         wake,
                     });
+                    let pk = self.peak_stands.entry(term).or_insert(0);
+                    *pk = (*pk).max(occs.len());
                     return (term, desired_start);
                 }
             }
@@ -92,6 +98,8 @@ impl GroundOpsTracker {
                 window: win,
                 wake,
             });
+            let pk = self.peak_stands.entry(preferred_terminal).or_insert(0);
+            *pk = (*pk).max(occs.len());
         }
         (preferred_terminal, earliest_release)
     }
@@ -114,6 +122,7 @@ impl GroundOpsTracker {
         let mult = env.deicing_multiplier_at(ready_for_pad);
         let treatment_secs = (base * mult as i64) / 100;
         let pads = env.active_deicing_pads_at(airport.deicing.active_pads, ready_for_pad);
+        self.deicing_intervals.retain(|w| w.end > ready_for_pad);
 
         // If deicing multiplier is baseline (<= 105%) and pads aren't saturated, fast-pass light frost check.
         let mut t = ready_for_pad;
@@ -135,22 +144,7 @@ impl GroundOpsTracker {
     }
 
     pub fn max_stand_utilization(&self, terminal: TerminalId) -> usize {
-        let Some(occs) = self.stand_occupancies.get(&terminal) else {
-            return 0;
-        };
-        let mut points: Vec<(i64, i32)> = Vec::with_capacity(occs.len() * 2);
-        for o in occs {
-            points.push((o.window.start.0, 1));
-            points.push((o.window.end.0, -1));
-        }
-        points.sort_by_key(|&(t, d)| (t, d));
-        let mut cur = 0i32;
-        let mut best = 0i32;
-        for (_, d) in points {
-            cur += d;
-            best = best.max(cur);
-        }
-        best.max(0) as usize
+        self.peak_stands.get(&terminal).copied().unwrap_or(0)
     }
 }
 

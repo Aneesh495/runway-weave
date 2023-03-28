@@ -162,6 +162,18 @@ pub fn simulate_directives(
         .collect();
 
     let mut runway_tracker = RunwayExecutionTracker::new();
+    for fr in &scenario.initial_freezes {
+        if let Some(&f) = f_map.get(fr.flight_id.as_str()) {
+            let occ = scenario.ruleset.occupancy_secs(f.kind, f.wake);
+            runway_tracker.add_frozen_reservation(
+                fr.committed_runway,
+                f.kind,
+                f.wake,
+                fr.committed_time,
+                fr.committed_time.add_secs(occ),
+            );
+        }
+    }
     let mut ground_tracker = GroundOpsTracker::new();
     let mut tail_tracker = TailRotationTracker::from_scenario(&scenario.tails, &scenario.rotations);
     let mut inbound_in_block: BTreeMap<String, SimInstant> = BTreeMap::new();
@@ -251,7 +263,7 @@ pub fn simulate_directives(
 
         if let Some(fr) = freeze {
             chosen_rwy = fr.committed_runway;
-            desired_t = fr.committed_time.max(desired_t);
+            desired_t = fr.committed_time;
         }
 
         // Enforce 04:30 voluntary arrival floor when night policy is active.
@@ -270,42 +282,44 @@ pub fn simulate_directives(
         }
 
         // For departures under winter frost/de-icing surge, compute de-icing pad completion before runway queue.
+        // Frozen slots already incorporate pre-freeze pushback/de-icing clearance to hit committed_time.
         let mut deice_secs = 0i64;
         let out_block_time;
         let runway_ready_time;
         if flight.kind == MovementKind::Departure {
-            let (deice_done, dur) = if env.deicing_multiplier_at(desired_t) > 105 {
-                ground_tracker.schedule_deicing(&scenario.airport, env, flight.wake, desired_t)
+            if freeze.is_some() {
+                out_block_time = desired_t;
+                runway_ready_time = desired_t;
             } else {
-                (desired_t, 0)
-            };
-            deice_secs = dur;
-            let taxi_out = if chosen_rwy == PhysicalRunway::North {
-                scenario.airport.north_runway.nominal_taxi_out_secs
-            } else {
-                scenario.airport.south_runway.nominal_taxi_out_secs
-            };
-            let _ = taxi_out;
-            out_block_time = desired_t;
-            runway_ready_time = deice_done;
+                let (deice_done, dur) = if env.deicing_multiplier_at(desired_t) > 105 {
+                    ground_tracker.schedule_deicing(&scenario.airport, env, flight.wake, desired_t)
+                } else {
+                    (desired_t, 0)
+                };
+                deice_secs = dur;
+                out_block_time = desired_t;
+                runway_ready_time = deice_done;
+            }
         } else {
             out_block_time = desired_t;
             runway_ready_time = desired_t;
         }
 
         // Pick earliest feasible slot across chosen runway and fallback runway (if not frozen).
-        let primary_slot = runway_tracker.earliest_legal_slot(
-            &scenario.airport,
-            &scenario.ruleset,
-            env,
-            chosen_rwy,
-            flight.kind,
-            flight.wake,
-            runway_ready_time,
-            scenario.horizon.end,
-        );
-        let fallback_slot = if freeze.is_none() {
-            runway_tracker.earliest_legal_slot(
+        let (final_rwy, final_rwy_time) = if let Some(fr) = freeze {
+            (fr.committed_runway, fr.committed_time)
+        } else {
+            let primary_slot = runway_tracker.earliest_legal_slot(
+                &scenario.airport,
+                &scenario.ruleset,
+                env,
+                chosen_rwy,
+                flight.kind,
+                flight.wake,
+                runway_ready_time,
+                scenario.horizon.end,
+            );
+            let fallback_slot = runway_tracker.earliest_legal_slot(
                 &scenario.airport,
                 &scenario.ruleset,
                 env,
@@ -314,22 +328,20 @@ pub fn simulate_directives(
                 flight.wake,
                 runway_ready_time,
                 scenario.horizon.end,
-            )
-        } else {
-            None
-        };
+            );
 
-        let (final_rwy, final_rwy_time) = match (primary_slot, fallback_slot) {
-            (Some(pt), Some(ft)) => {
-                if ft.0 + 90 < pt.0 {
-                    (chosen_rwy.other(), ft)
-                } else {
-                    (chosen_rwy, pt)
+            match (primary_slot, fallback_slot) {
+                (Some(pt), Some(ft)) => {
+                    if ft.0 + 90 < pt.0 {
+                        (chosen_rwy.other(), ft)
+                    } else {
+                        (chosen_rwy, pt)
+                    }
                 }
+                (Some(pt), None) => (chosen_rwy, pt),
+                (None, Some(ft)) => (chosen_rwy.other(), ft),
+                (None, None) => (chosen_rwy, scenario.horizon.end),
             }
-            (Some(pt), None) => (chosen_rwy, pt),
-            (None, Some(ft)) => (chosen_rwy.other(), ft),
-            (None, None) => (chosen_rwy, scenario.horizon.end),
         };
 
         let occ = scenario.ruleset.occupancy_secs(flight.kind, flight.wake);
@@ -373,10 +385,11 @@ pub fn simulate_directives(
             };
 
         let delay_secs = (final_rwy_time.diff_secs(flight.scheduled_time)).max(0);
-        let churned = final_rwy_time.diff_secs(flight.scheduled_time).abs() >= 180
-            || flight
-                .preferred_runway
-                .is_some_and(|pr| pr != final_rwy);
+        // Discretionary churn: explicit re-timing beyond physical readiness/directive, runway swap, or cancellation.
+        let baseline_rwy = flight.preferred_runway.unwrap_or(chosen_rwy);
+        let churned = (dir.target_time.diff_secs(obs_ready).abs() >= 180)
+            || (final_rwy != baseline_rwy)
+            || active_tail != flight.tail_id;
 
         assignments.push(FlightAssignment {
             flight_id: flight.flight_id.clone(),

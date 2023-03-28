@@ -647,20 +647,27 @@ fn build_severe_runway_closure() -> ScenarioBundle {
     )
     .expect("valid closure");
 
-    // Freeze first 4 early departures before 07:30.
-    let initial_freezes: Vec<CommittedSlotFreeze> = flights
-        .iter()
-        .filter(|f| f.kind == MovementKind::Departure && f.scheduled_time < SimInstant::from_hms(0, 7, 35, 0))
-        .take(4)
-        .map(|f| CommittedSlotFreeze {
-            flight_id: f.flight_id.clone(),
-            committed_runway: PhysicalRunway::South,
-            committed_time: f.scheduled_time,
-            frozen_at: SimInstant::from_hms(0, 7, 15, 0),
-            max_shift_secs: 0,
-            allow_cancellation: false,
-        })
-        .collect();
+    // Freeze 4 well-spaced early departures (06:00-07:20, >= 5 min apart) before the 07:45 closure.
+    let mut initial_freezes: Vec<CommittedSlotFreeze> = Vec::new();
+    let mut last_frozen_t: Option<SimInstant> = None;
+    for f in flights.iter().filter(|f| {
+        f.kind == MovementKind::Departure && f.scheduled_time < SimInstant::from_hms(0, 7, 25, 0)
+    }) {
+        if last_frozen_t.is_none_or(|pt| f.scheduled_time.diff_secs(pt) >= 300) {
+            initial_freezes.push(CommittedSlotFreeze {
+                flight_id: f.flight_id.clone(),
+                committed_runway: PhysicalRunway::South,
+                committed_time: f.scheduled_time,
+                frozen_at: SimInstant::from_hms(0, 5, 30, 0),
+                max_shift_secs: 0,
+                allow_cancellation: false,
+            });
+            last_frozen_t = Some(f.scheduled_time);
+            if initial_freezes.len() >= 4 {
+                break;
+            }
+        }
+    }
 
     let mut events = vec![
         ScenarioEvent {
