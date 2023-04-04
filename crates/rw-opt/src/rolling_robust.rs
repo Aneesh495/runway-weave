@@ -53,9 +53,15 @@ pub fn run_rolling_robust_policy(
         .map(|f| (f.flight_id.as_str(), f))
         .collect();
 
-    // Rolling epochs every 30 minutes (or 15 min on shorter scenarios).
+    // Rolling epochs scaled cleanly by horizon length.
     let span = scenario.horizon.duration_secs();
-    let step_secs = if span <= 6 * 3600 { 900 } else { 1_800 };
+    let step_secs = if span <= 6 * 3600 {
+        900
+    } else if span <= 24 * 3600 {
+        3_600
+    } else {
+        7_200
+    };
     let mut epochs = Vec::new();
     let mut cursor = scenario.horizon.start;
     while cursor < scenario.horizon.end && epochs.len() < 96 {

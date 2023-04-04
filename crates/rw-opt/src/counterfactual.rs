@@ -86,16 +86,27 @@ pub fn evaluate_plan_on_heldout_branch(
     plan: &SchedulePlan,
     heldout_branch: &UncertaintyBranch,
 ) -> RwResult<HeldoutEvaluationSummary> {
+    let f_map: std::collections::BTreeMap<&str, &rw_schema::FlightLeg> = scenario
+        .flights
+        .iter()
+        .map(|f| (f.flight_id.as_str(), f))
+        .collect();
     let dirs: Vec<SlotDirective> = plan
         .assignments
         .iter()
-        .map(|a| SlotDirective {
-            flight_id: a.flight_id.clone(),
-            preferred_runway: a.runway,
-            target_time: a.assigned_time,
-            cancel: a.cancelled,
-            override_tail_id: Some(a.assigned_tail_id.clone()),
-            decision_known_at: a.decision_known_at,
+        .map(|a| {
+            let sched_t = f_map
+                .get(a.flight_id.as_str())
+                .map(|f| f.scheduled_time)
+                .unwrap_or(a.assigned_time);
+            SlotDirective {
+                flight_id: a.flight_id.clone(),
+                preferred_runway: a.runway,
+                target_time: if a.churned { a.assigned_time } else { sched_t },
+                cancel: a.cancelled,
+                override_tail_id: Some(a.assigned_tail_id.clone()),
+                decision_known_at: a.decision_known_at,
+            }
         })
         .collect();
 
