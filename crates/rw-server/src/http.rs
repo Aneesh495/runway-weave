@@ -1,0 +1,179 @@
+use crate::handlers::{
+    handle_acceptance, handle_author_validate, handle_compare, handle_get_scenario,
+    handle_health, handle_inject_disruption, handle_list_scenarios, handle_neg_controls,
+    handle_portfolio_demo, handle_run,
+};
+use rw_schema::{RwError, RwResult};
+use serde::Serialize;
+use std::fs;
+use std::io::Read;
+use std::path::{Path, PathBuf};
+use tiny_http::{Header, Method, Request, Response, StatusCode};
+
+const MAX_BODY_BYTES: usize = 16 * 1024 * 1024;
+
+pub fn serve_http(host: &str, port: u16, web_dir: &Path) -> RwResult<()> {
+    let addr = format!("{}:{}", host, port);
+    let server = tiny_http::Server::http(&addr)
+        .map_err(|e| RwError::io(format!("failed binding HTTP server on {}: {}", addr, e)))?;
+    let canonical_web_dir = fs::canonicalize(web_dir).unwrap_or_else(|_| web_dir.to_path_buf());
+
+    println!("Runway Weave Studio listening on http://{}", addr);
+    for req in server.incoming_requests() {
+        dispatch_request(req, &canonical_web_dir);
+    }
+    Ok(())
+}
+
+fn dispatch_request(mut req: Request, web_dir: &Path) {
+    let full_url = req.url().to_string();
+    let (path, query) = match full_url.split_once('?') {
+        Some((p, q)) => (p, q),
+        None => (full_url.as_str(), ""),
+    };
+
+    match (req.method(), path) {
+        (Method::Get, "/api/health") => send_json(req, 200, &handle_health()),
+        (Method::Get, "/api/scenarios") => send_json(req, 200, &handle_list_scenarios()),
+        (Method::Get, "/api/scenario") => {
+            let id = query_param(query, "id").unwrap_or("severe-rwy-closure");
+            send_result(req, handle_get_scenario(id))
+        }
+        (Method::Post, "/api/run") => match read_body_bounded(&mut req) {
+            Ok(body) => send_result(req, handle_run(&body)),
+            Err(e) => send_error(req, e),
+        },
+        (Method::Post, "/api/compare") => match read_body_bounded(&mut req) {
+            Ok(body) => send_result(req, handle_compare(&body)),
+            Err(e) => send_error(req, e),
+        },
+        (Method::Post, "/api/portfolio-demo") => send_result(req, handle_portfolio_demo()),
+        (Method::Post, "/api/neg-controls") => send_result(req, handle_neg_controls()),
+        (Method::Post, "/api/acceptance") => send_result(req, handle_acceptance()),
+        (Method::Post, "/api/author/validate") => match read_body_bounded(&mut req) {
+            Ok(body) => send_result(req, handle_author_validate(&body)),
+            Err(e) => send_error(req, e),
+        },
+        (Method::Post, "/api/inject-disruption") => match read_body_bounded(&mut req) {
+            Ok(body) => send_result(req, handle_inject_disruption(&body)),
+            Err(e) => send_error(req, e),
+        },
+        (Method::Get, _) => serve_static(req, web_dir, path),
+        _ => {
+            let err = RwError::validation(format!("unsupported route {} {}", req.method(), path));
+            send_error(req, err);
+        }
+    }
+}
+
+fn query_param<'a>(query: &'a str, key: &str) -> Option<&'a str> {
+    for pair in query.split('&') {
+        if let Some((k, v)) = pair.split_once('=') {
+            if k == key {
+                return Some(v);
+            }
+        }
+    }
+    None
+}
+
+fn read_body_bounded(req: &mut Request) -> RwResult<String> {
+    let mut buf = Vec::new();
+    let mut limited = req.as_reader().take((MAX_BODY_BYTES + 1) as u64);
+    limited
+        .read_to_end(&mut buf)
+        .map_err(|e| RwError::io(format!("failed reading request body: {}", e)))?;
+    if buf.len() > MAX_BODY_BYTES {
+        return Err(RwError::resource_limit("HTTP request body exceeds 16 MB"));
+    }
+    String::from_utf8(buf).map_err(|e| RwError::validation(format!("invalid UTF-8 body: {}", e)))
+}
+
+fn send_result<T: Serialize>(req: Request, res: RwResult<T>) {
+    match res {
+        Ok(val) => send_json(req, 200, &val),
+        Err(err) => send_error(req, err),
+    }
+}
+
+fn send_json<T: Serialize>(req: Request, status: u16, payload: &T) {
+    let body = serde_json::to_vec(payload).unwrap_or_else(|_| b"{\"error\":\"encode\"}".to_vec());
+    let mut resp = Response::from_data(body).with_status_code(StatusCode(status));
+    if let Ok(h) = Header::from_bytes("Content-Type", "application/json; charset=utf-8") {
+        resp.add_header(h);
+    }
+    if let Ok(h) = Header::from_bytes("Cache-Control", "no-store") {
+        resp.add_header(h);
+    }
+    let _ = req.respond(resp);
+}
+
+fn send_error(req: Request, err: RwError) {
+    let status = match err.code {
+        rw_schema::ErrorCode::NotFound => 404,
+        rw_schema::ErrorCode::ResourceLimitExceeded => 413,
+        _ => 400,
+    };
+    send_json(req, status, &err);
+}
+
+fn serve_static(req: Request, web_dir: &Path, url_path: &str) {
+    let rel = if url_path == "/" || url_path.is_empty() {
+        "index.html"
+    } else {
+        url_path.trim_start_matches('/')
+    };
+    if rel.contains("..") {
+        send_error(req, RwError::validation("invalid static path"));
+        return;
+    }
+    let candidate: PathBuf = web_dir.join(rel);
+    let Ok(canon) = fs::canonicalize(&candidate) else {
+        send_error(
+            req,
+            RwError::new(
+                rw_schema::ErrorCode::NotFound,
+                rw_schema::ErrorSeverity::Recoverable,
+                format!("asset '{}' not found", rel),
+            ),
+        );
+        return;
+    };
+    if !canon.starts_with(web_dir) {
+        send_error(req, RwError::validation("path traversal blocked"));
+        return;
+    }
+    let Ok(bytes) = fs::read(&canon) else {
+        send_error(req, RwError::io("failed reading static asset"));
+        return;
+    };
+    let mime = match canon.extension().and_then(|e| e.to_str()) {
+        Some("html") => "text/html; charset=utf-8",
+        Some("js") => "application/javascript; charset=utf-8",
+        Some("css") => "text/css; charset=utf-8",
+        Some("json") => "application/json; charset=utf-8",
+        Some("svg") => "image/svg+xml",
+        Some("png") => "image/png",
+        _ => "application/octet-stream",
+    };
+    let mut resp = Response::from_data(bytes).with_status_code(StatusCode(200));
+    if let Ok(h) = Header::from_bytes("Content-Type", mime) {
+        resp.add_header(h);
+    }
+    let _ = req.respond(resp);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn api_handlers_execute_health_run_and_portfolio() {
+        let h = handle_health();
+        assert_eq!(h["status"], "ok");
+        let run = handle_run(r#"{"scenario_id":"small-peak-window","policy":"rolling_robust"}"#).unwrap();
+        assert!(run.verification.passed);
+        let p = handle_portfolio_demo().unwrap();
+        assert!(p.both_locally_legal);
+    }
+}
