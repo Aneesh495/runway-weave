@@ -1,0 +1,119 @@
+import type {
+  CompareResponse,
+  NegativeControlSuiteReport,
+  PolicyKind,
+  PortfolioDemoReport,
+  RunResponse,
+  ScenarioBundle,
+} from "./types.js";
+
+export interface ScenarioCatalogItem {
+  id: string;
+  title: string;
+  category: string;
+  description: string;
+}
+
+async function fetchJson<T>(url: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(url, init);
+  const text = await res.text();
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(text);
+  } catch {
+    throw new Error(`HTTP ${res.status}: ${text.slice(0, 200)}`);
+  }
+  if (!res.ok) {
+    const errObj = parsed as { code?: string; message?: string };
+    throw new Error(errObj.message ? `[${errObj.code ?? "error"}] ${errObj.message}` : `HTTP ${res.status}`);
+  }
+  return parsed as T;
+}
+
+export async function getHealth(): Promise<{
+  status: string;
+  engine_version: string;
+  schema_version: string;
+  sources: Array<{ source_id: string; title: string; url: string }>;
+}> {
+  return fetchJson("/api/health");
+}
+
+export async function listScenarios(): Promise<ScenarioCatalogItem[]> {
+  const res = await fetchJson<{ scenarios: ScenarioCatalogItem[] }>("/api/scenarios");
+  return res.scenarios;
+}
+
+export async function getScenario(id: string): Promise<ScenarioBundle> {
+  return fetchJson(`/api/scenario?id=${encodeURIComponent(id)}`);
+}
+
+export async function runPolicy(
+  scenarioId: string | null,
+  policy: PolicyKind,
+  scenarioJson?: ScenarioBundle,
+): Promise<RunResponse> {
+  return fetchJson("/api/run", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      scenario_id: scenarioId,
+      scenario_json: scenarioJson ?? null,
+      policy,
+      branch_idx: 0,
+    }),
+  });
+}
+
+export async function compareAllPolicies(scenarioId: string): Promise<CompareResponse> {
+  return fetchJson("/api/compare", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ scenario_id: scenarioId, branch_idx: 0 }),
+  });
+}
+
+export async function runPortfolioDemo(): Promise<PortfolioDemoReport> {
+  return fetchJson("/api/portfolio-demo", { method: "POST" });
+}
+
+export async function runNegativeControls(): Promise<NegativeControlSuiteReport> {
+  return fetchJson("/api/neg-controls", { method: "POST" });
+}
+
+export async function validateAuthoredScenario(rawJson: string): Promise<{
+  valid: boolean;
+  scenario_id: string;
+  flights: number;
+  connections: number;
+  input_sha256: string;
+}> {
+  return fetchJson("/api/author/validate", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: rawJson,
+  });
+}
+
+export async function injectDisruption(payload: {
+  scenario_id: string;
+  disruption_type: string;
+  start_minute_of_day: number;
+  duration_minutes: number;
+  runway?: "North" | "South";
+  multiplier_pct?: number;
+  terminal?: string;
+  unavailable_stands?: number;
+}): Promise<{
+  scenario: ScenarioBundle;
+  robust_plan: RunResponse["plan"];
+  punctuality_plan: RunResponse["plan"];
+  robust_verified: RunResponse["verification"];
+  punctuality_verified: RunResponse["verification"];
+}> {
+  return fetchJson("/api/inject-disruption", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+}

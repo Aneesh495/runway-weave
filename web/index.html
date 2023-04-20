@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Runway Weave | Airport Operations Rehearsal Studio</title>
+    <link rel="stylesheet" href="/styles/main.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-badge">EGLL REHEARSAL</span>
+        <h1>Runway Weave</h1>
+        <span class="subtitle">Stochastic Day-Level Recovery &amp; Independent Clearance Verifier</span>
+      </div>
+      <div class="topbar-controls">
+        <label class="control-group">
+          <span>Scenario</span>
+          <select id="scenario-select" aria-label="Scenario"></select>
+        </label>
+        <label class="control-group">
+          <span>Policy</span>
+          <select id="policy-select" aria-label="Policy">
+            <option value="rolling_robust">Rolling Robust (Two-Stage CVaR)</option>
+            <option value="punctuality_only">Punctuality Only</option>
+            <option value="deterministic_match">Deterministic Match</option>
+            <option value="fcfs">FCFS</option>
+            <option value="optimistic">Optimistic</option>
+            <option value="nominal">Nominal Baseline</option>
+          </select>
+        </label>
+        <button id="btn-run-policy" class="btn btn-primary">Rehearse Plan</button>
+        <button id="btn-compare-all" class="btn btn-accent">Compare All 6</button>
+        <button id="btn-portfolio-demo" class="btn btn-warn">Portfolio Closure Demo</button>
+      </div>
+    </header>
+
+    <div id="status-banner" class="status-banner" role="status">
+      <span id="status-text">Initializing Runway Weave Studio...</span>
+      <span id="verifier-pill" class="pill pill-neutral">VERIFIER: PENDING</span>
+    </div>
+
+    <nav class="tab-bar" aria-label="Workspace Views">
+      <button class="tab-btn active" data-tab="operations">Operations &amp; Playback</button>
+      <button class="tab-btn" data-tab="compare">Counterfactual &amp; Portfolio</button>
+      <button class="tab-btn" data-tab="pax-tails">Passenger Banks &amp; Tails</button>
+      <button class="tab-btn" data-tab="verifier">Independent Verifier &amp; Audit</button>
+      <button class="tab-btn" data-tab="authoring">Scenario Authoring</button>
+    </nav>
+
+    <main id="app-root" class="workspace">
+      <section id="tab-operations" class="tab-panel active">
+        <div class="kpi-strip" id="kpi-strip"></div>
+
+        <div class="ops-grid">
+          <div class="card card-schematic">
+            <div class="card-header">
+              <h2>Dual-Runway Hub Schematic &amp; Alternation State</h2>
+              <span id="alternation-badge" class="pill pill-info">WESTERLY 15:00 SWITCH</span>
+            </div>
+            <canvas id="airport-canvas" width="960" height="360"></canvas>
+            <div id="playback-bar" class="playback-bar"></div>
+          </div>
+
+          <div class="card card-disruptions">
+            <div class="card-header">
+              <h2>Live Disruption Injector &amp; Event-Time Log</h2>
+              <span class="pill pill-neutral">known_at barrier</span>
+            </div>
+            <div id="disruption-controls"></div>
+            <div id="event-log-list" class="scroll-list"></div>
+          </div>
+        </div>
+
+        <div class="card card-gantt">
+          <div class="card-header">
+            <h2>Runway Window Gantt &amp; Alternation Timeline</h2>
+            <span class="legend-inline">
+              <i class="dot dot-arr"></i> Arrival
+              <i class="dot dot-dep"></i> Departure
+              <i class="dot dot-frozen"></i> Frozen Horizon
+              <i class="dot dot-closed"></i> Closure
+            </span>
+          </div>
+          <canvas id="gantt-canvas" width="1360" height="260"></canvas>
+        </div>
+
+        <div class="card card-board">
+          <div class="card-header">
+            <h2>Arrivals &amp; Departures Operations Board</h2>
+            <div class="board-filters">
+              <input id="flight-filter-input" type="search" placeholder="Filter callsign, tail, dest..." />
+              <select id="flight-kind-filter">
+                <option value="all">All Movements</option>
+                <option value="arrival">Arrivals</option>
+                <option value="departure">Departures</option>
+                <option value="churned">Churned Only</option>
+                <option value="cancelled">Cancelled Only</option>
+              </select>
+            </div>
+          </div>
+          <div id="ops-board-container" class="table-wrap"></div>
+        </div>
+      </section>
+
+      <section id="tab-compare" class="tab-panel">
+        <div id="portfolio-card" class="card"></div>
+        <div class="ops-grid">
+          <div class="card">
+            <div class="card-header">
+              <h2>Matched Policy Scorecard (Same known_at &amp; Uncertainty Draw)</h2>
+            </div>
+            <div id="compare-table-wrap" class="table-wrap"></div>
+          </div>
+          <div class="card">
+            <div class="card-header">
+              <h2>Pareto Frontier: Connections Saved vs Churn &amp; Delay</h2>
+            </div>
+            <canvas id="pareto-canvas" width="640" height="340"></canvas>
+          </div>
+        </div>
+      </section>
+
+      <section id="tab-pax-tails" class="tab-panel">
+        <div class="ops-grid">
+          <div class="card">
+            <div class="card-header">
+              <h2>Passenger Connection Banks &amp; MCT Recourse</h2>
+            </div>
+            <div id="pax-banks-wrap" class="table-wrap"></div>
+          </div>
+          <div class="card">
+            <div class="card-header">
+              <h2>Aircraft Tail Rotation Chains &amp; Turnaround Slack</h2>
+            </div>
+            <div id="tail-chains-wrap" class="table-wrap"></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="tab-verifier" class="tab-panel">
+        <div class="ops-grid">
+          <div class="card">
+            <div class="card-header">
+              <h2>Independent Pointwise Clearances &amp; Rule Trace</h2>
+              <button id="btn-export-audit" class="btn btn-primary">Export Audit Bundle</button>
+            </div>
+            <div id="verifier-summary-wrap"></div>
+          </div>
+          <div class="card">
+            <div class="card-header">
+              <h2>G05 Semantic Negative Controls (Rehashed Evidence)</h2>
+              <button id="btn-run-neg-controls" class="btn btn-warn">Run 5 Negative Controls</button>
+            </div>
+            <div id="neg-controls-wrap"></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="tab-authoring" class="tab-panel">
+        <div class="card">
+          <div class="card-header">
+            <h2>Scenario Authoring &amp; Schema Pre-Mutation Validator</h2>
+            <div>
+              <button id="btn-load-into-editor" class="btn">Load Active Scenario</button>
+              <button id="btn-validate-authored" class="btn btn-primary">Validate Schema</button>
+              <button id="btn-run-authored" class="btn btn-accent">Rehearse Authored Scenario</button>
+            </div>
+          </div>
+          <div id="author-validation-status" class="status-box"></div>
+          <textarea id="scenario-editor" spellcheck="false" rows="24"></textarea>
+        </div>
+      </section>
+    </main>
+
+    <script type="module" src="/dist/ui/app.js"></script>
+  </body>
+</html>

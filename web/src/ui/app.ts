@@ -1,0 +1,321 @@
+import {
+  compareAllPolicies,
+  getHealth,
+  injectDisruption,
+  listScenarios,
+  runNegativeControls,
+  runPolicy,
+  runPortfolioDemo,
+} from "../api.js";
+import { renderAirportSchematic } from "../render/airport_canvas.js";
+import { renderGanttTimeline } from "../render/timeline_gantt.js";
+import { formatSimTime, studioState } from "../state.js";
+import type { PolicyKind } from "../types.js";
+import { renderComparePanel, renderPortfolioCard } from "./compare_panel.js";
+import { renderEventLog, renderKpiStrip, renderOpsBoard } from "./ops_board.js";
+import { renderPaxAndTailPanels } from "./pax_tail_inspector.js";
+import { setupScenarioAuthoring } from "./scenario_author.js";
+import { downloadAuditBundle, renderVerifierPanel } from "./verifier_panel.js";
+
+function byId<T extends HTMLElement>(id: string): T {
+  const el = document.getElementById(id);
+  if (!el) throw new Error(`missing DOM element #${id}`);
+  return el as T;
+}
+
+function setStatus(text: string, verified?: boolean): void {
+  byId("status-text").textContent = text;
+  const pill = byId("verifier-pill");
+  if (verified === undefined) {
+    pill.className = "pill pill-neutral";
+    pill.textContent = "VERIFIER: RUNNING";
+  } else if (verified) {
+    pill.className = "pill pill-ok";
+    pill.textContent = "VERIFIER: PASS (0 VIOLATIONS)";
+  } else {
+    pill.className = "pill pill-fail";
+    pill.textContent = "VERIFIER: VIOLATION DETECTED";
+  }
+}
+
+function renderPlaybackBar(): void {
+  const bar = byId("playback-bar");
+  const sc = studioState.scenario;
+  if (!sc) return;
+  const min = sc.horizon.start;
+  const max = sc.horizon.end;
+  bar.innerHTML = `
+    <button id="btn-play-toggle" class="btn">${studioState.playing ? "Pause" : "Play"}</button>
+    <input id="playback-slider" type="range" min="${min}" max="${max}" step="60" value="${studioState.playbackTime}" />
+    <code id="playback-clock">${formatSimTime(studioState.playbackTime)}</code>
+  `;
+  byId("btn-play-toggle").addEventListener("click", () => {
+    studioState.playing = !studioState.playing;
+    renderPlaybackBar();
+  });
+  byId<HTMLInputElement>("playback-slider").addEventListener("input", (e) => {
+    studioState.playbackTime = Number((e.target as HTMLInputElement).value);
+    byId("playback-clock").textContent = formatSimTime(studioState.playbackTime);
+    redrawCanvases();
+  });
+}
+
+function renderDisruptionForm(): void {
+  const wrap = byId("disruption-controls");
+  wrap.innerHTML = `
+    <div class="disruption-form">
+      <label>Disruption Type
+        <select id="inj-type">
+          <option value="runway_closure">Sudden Runway Closure</option>
+          <option value="easterly_flip">Easterly Wind Switch</option>
+          <option value="deicing_surge">Freezing De-Icing Surge</option>
+          <option value="gate_outage">Terminal Gate Outage</option>
+        </select>
+      </label>
+      <label>Target Runway / Terminal
+        <select id="inj-target">
+          <option value="South">Runway 27L/09R (South)</option>
+          <option value="North">Runway 27R/09L (North)</option>
+        </select>
+      </label>
+      <label>Start Minute of Day (e.g. 480 = 08:00)
+        <input id="inj-start" type="number" value="540" min="0" max="1440" />
+      </label>
+      <label>Duration (minutes)
+        <input id="inj-dur" type="number" value="75" min="15" max="360" />
+      </label>
+    </div>
+    <button id="btn-inject-disruption" class="btn btn-warn" style="width:100%">Inject Disruption &amp; Re-Solve</button>
+  `;
+
+  byId("btn-inject-disruption").addEventListener("click", async () => {
+    setStatus("Injecting disruption and re-optimizing Rolling Robust vs Punctuality Only...");
+    try {
+      const type = byId<HTMLSelectElement>("inj-type").value;
+      const target = byId<HTMLSelectElement>("inj-target").value as "North" | "South";
+      const startMin = Number(byId<HTMLInputElement>("inj-start").value);
+      const durMin = Number(byId<HTMLInputElement>("inj-dur").value);
+      const res = await injectDisruption({
+        scenario_id: studioState.scenarioId,
+        disruption_type: type,
+        start_minute_of_day: startMin,
+        duration_minutes: durMin,
+        runway: target,
+        multiplier_pct: 200,
+        terminal: "T5A",
+        unavailable_stands: 6,
+      });
+      studioState.scenario = res.scenario;
+      studioState.plan = res.robust_plan;
+      studioState.verification = res.robust_verified;
+      renderAll();
+      setStatus(
+        `Injected ${type} (${durMin}m): Robust saved ${res.robust_plan.metrics.connections_saved_pax} pax vs Punctuality ${res.punctuality_plan.metrics.connections_saved_pax} pax.`,
+        res.robust_verified.passed,
+      );
+    } catch (err) {
+      setStatus(`Disruption error: ${(err as Error).message}`, false);
+    }
+  });
+}
+
+function redrawCanvases(): void {
+  if (!studioState.scenario || !studioState.plan) return;
+  renderAirportSchematic(
+    byId<HTMLCanvasElement>("airport-canvas"),
+    studioState.scenario,
+    studioState.plan,
+    studioState.playbackTime,
+  );
+  renderGanttTimeline(
+    byId<HTMLCanvasElement>("gantt-canvas"),
+    studioState.scenario,
+    studioState.plan,
+    studioState.playbackTime,
+  );
+}
+
+function renderAll(): void {
+  const sc = studioState.scenario;
+  const plan = studioState.plan;
+  const ver = studioState.verification;
+  if (!sc || !plan || !ver) return;
+
+  renderKpiStrip(byId("kpi-strip"), plan);
+  redrawCanvases();
+  renderPlaybackBar();
+  renderEventLog(byId("event-log-list"), sc);
+  renderOpsBoard(byId("ops-board-container"), sc, plan);
+  renderPortfolioCard(byId("portfolio-card"), studioState.portfolioDemo);
+  renderComparePanel(
+    byId("compare-table-wrap"),
+    byId<HTMLCanvasElement>("pareto-canvas"),
+    studioState.comparison,
+  );
+  renderPaxAndTailPanels(
+    byId("pax-banks-wrap"),
+    byId("tail-chains-wrap"),
+    sc,
+    plan,
+  );
+  renderVerifierPanel(
+    byId("verifier-summary-wrap"),
+    byId("neg-controls-wrap"),
+    sc,
+    plan,
+    ver,
+    studioState.negControls,
+  );
+}
+
+async function runActivePlan(): Promise<void> {
+  setStatus(`Running ${studioState.policy} on ${studioState.scenarioId}...`);
+  try {
+    const res = await runPolicy(studioState.scenarioId, studioState.policy);
+    studioState.scenario = res.scenario;
+    studioState.plan = res.plan;
+    studioState.verification = res.verification;
+    const hStart = res.scenario.horizon.start;
+    const hEnd = res.scenario.horizon.end;
+    if (studioState.playbackTime < hStart || studioState.playbackTime > hEnd) {
+      studioState.playbackTime = Math.floor(hStart + (hEnd - hStart) * 0.35);
+    }
+    renderAll();
+    setStatus(
+      `Rehearsed ${res.scenario.scenario_id} (${res.plan.policy}): ${res.plan.metrics.completed_arrivals + res.plan.metrics.completed_departures}/${res.plan.metrics.total_flights} ops, ${res.plan.metrics.connections_saved_pax} connecting pax saved.`,
+      res.verification.passed,
+    );
+  } catch (err) {
+    setStatus(`Run failed: ${(err as Error).message}`, false);
+  }
+}
+
+function setupTabs(): void {
+  const buttons = Array.from(document.querySelectorAll<HTMLButtonElement>(".tab-btn"));
+  const panels = Array.from(document.querySelectorAll<HTMLElement>(".tab-panel"));
+  for (const btn of buttons) {
+    btn.addEventListener("click", () => {
+      const target = btn.dataset.tab;
+      buttons.forEach((b) => b.classList.toggle("active", b === btn));
+      panels.forEach((p) => p.classList.toggle("active", p.id === `tab-${target}`));
+      redrawCanvases();
+    });
+  }
+}
+
+async function init(): Promise<void> {
+  setupTabs();
+  renderDisruptionForm();
+  setupScenarioAuthoring(renderAll);
+
+  const [health, scenarios] = await Promise.all([getHealth(), listScenarios()]);
+  const scSelect = byId<HTMLSelectElement>("scenario-select");
+  scSelect.innerHTML = scenarios
+    .map((s) => `<option value="${s.id}">${s.id}: ${s.title}</option>`)
+    .join("");
+  scSelect.value = studioState.scenarioId;
+
+  scSelect.addEventListener("change", async () => {
+    studioState.scenarioId = scSelect.value;
+    studioState.comparison = null;
+    await runActivePlan();
+  });
+
+  const polSelect = byId<HTMLSelectElement>("policy-select");
+  polSelect.addEventListener("change", async () => {
+    studioState.policy = polSelect.value as PolicyKind;
+    await runActivePlan();
+  });
+
+  byId("btn-run-policy").addEventListener("click", runActivePlan);
+
+  byId("btn-compare-all").addEventListener("click", async () => {
+    setStatus(`Comparing all 6 policies on ${studioState.scenarioId}...`);
+    try {
+      const cmp = await compareAllPolicies(studioState.scenarioId);
+      studioState.comparison = cmp;
+      renderAll();
+      setStatus(
+        `Compared 6 policies on ${cmp.suite.scenario_id} (branch ${cmp.suite.branch_id}).`,
+        cmp.verifications.every((v) => v.passed),
+      );
+    } catch (err) {
+      setStatus(`Compare failed: ${(err as Error).message}`, false);
+    }
+  });
+
+  byId("btn-portfolio-demo").addEventListener("click", async () => {
+    setStatus("Running Portfolio Distinction busy-bank closure demo...");
+    try {
+      const pd = await runPortfolioDemo();
+      studioState.portfolioDemo = pd;
+      renderAll();
+      document.querySelector<HTMLButtonElement>('[data-tab="compare"]')?.click();
+      setStatus(
+        `Portfolio Demo: both_locally_legal=${pd.both_locally_legal}, pax_saved_delta=${pd.connections_saved_delta_pax >= 0 ? "+" : ""}${pd.connections_saved_delta_pax}, churn_delta=${pd.schedule_churn_delta_count}, cancel_delta=${pd.departure_cancellations_delta}`,
+        pd.both_locally_legal,
+      );
+    } catch (err) {
+      setStatus(`Portfolio demo failed: ${(err as Error).message}`, false);
+    }
+  });
+
+  byId("btn-run-neg-controls").addEventListener("click", async () => {
+    setStatus("Executing 5 rehashed semantic negative controls...");
+    try {
+      const nc = await runNegativeControls();
+      studioState.negControls = nc;
+      renderAll();
+      setStatus(
+        `Negative Controls: ${nc.total_controls} tested, all_rejected=${nc.all_rejected}.`,
+        nc.all_rejected,
+      );
+    } catch (err) {
+      setStatus(`Negative controls failed: ${(err as Error).message}`, false);
+    }
+  });
+
+  byId("btn-export-audit").addEventListener("click", () => {
+    if (studioState.scenario && studioState.plan && studioState.verification) {
+      downloadAuditBundle(studioState.scenario, studioState.plan, studioState.verification);
+    }
+  });
+
+  byId<HTMLInputElement>("flight-filter-input").addEventListener("input", (e) => {
+    studioState.filterText = (e.target as HTMLInputElement).value;
+    if (studioState.scenario && studioState.plan) {
+      renderOpsBoard(byId("ops-board-container"), studioState.scenario, studioState.plan);
+    }
+  });
+
+  byId<HTMLSelectElement>("flight-kind-filter").addEventListener("change", (e) => {
+    studioState.filterKind = (e.target as HTMLSelectElement).value;
+    if (studioState.scenario && studioState.plan) {
+      renderOpsBoard(byId("ops-board-container"), studioState.scenario, studioState.plan);
+    }
+  });
+
+  // Animation playback tick
+  window.setInterval(() => {
+    if (!studioState.playing || !studioState.scenario) return;
+    studioState.playbackTime += studioState.playbackSpeed;
+    if (studioState.playbackTime >= studioState.scenario.horizon.end) {
+      studioState.playbackTime = studioState.scenario.horizon.start;
+    }
+    const slider = document.getElementById("playback-slider") as HTMLInputElement | null;
+    const clock = document.getElementById("playback-clock");
+    if (slider) slider.value = String(studioState.playbackTime);
+    if (clock) clock.textContent = formatSimTime(studioState.playbackTime);
+    redrawCanvases();
+  }, 250);
+
+  await runActivePlan();
+  setStatus(
+    `Connected to Runway Weave v${health.engine_version} (${health.schema_version}).`,
+    studioState.verification?.passed,
+  );
+}
+
+init().catch((err) => {
+  setStatus(`Startup error: ${(err as Error).message}`, false);
+});
