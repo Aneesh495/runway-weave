@@ -12,7 +12,7 @@ use rw_schema::{
 use std::collections::BTreeMap;
 
 /// Desired slot directive passed by a scheduler or optimizer into the physical airport executor.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct SlotDirective {
     pub flight_id: String,
     pub preferred_runway: PhysicalRunway,
