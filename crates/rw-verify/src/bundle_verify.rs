@@ -417,5 +417,26 @@ mod tests {
         let nc = run_semantic_negative_controls(&bundle, &pinned);
         assert_eq!(nc.total_controls, 5);
         assert!(nc.all_rejected, "some negative control slipped past: {:?}", nc.cases);
+
+        let fuzz = crate::fuzz_harness::run_verifier_fuzz_suite(&bundle);
+        assert!(fuzz.all_handled_safely);
+        assert_eq!(fuzz.cases_tested, 6);
+
+        let stands = crate::stand_and_respite_check::audit_stands_deicing_and_transitions(
+            &bundle.scenario,
+            &bundle.plans[0].assignments,
+        );
+        assert!(stands.violations.is_empty());
+
+        let diff_audit = crate::diff_audit::audit_policy_pair_diff(
+            &bundle.scenario,
+            &bundle.plans[0],
+            &bundle.plans[0],
+            0,
+            0,
+            0,
+            Some(&pinned),
+        );
+        assert!(diff_audit.policy_a_legal && diff_audit.claimed_pax_delta_verified);
     }
 }
