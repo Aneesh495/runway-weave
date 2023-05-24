@@ -361,6 +361,7 @@ pub fn run_full_acceptance_campaign(out_dir: &Path) -> RwResult<AcceptanceReport
         sums.as_bytes(),
         10_000_000,
     )?;
+    crate::dossier::write_acceptance_dossier(&report, &out_dir.join("ACCEPTANCE_DOSSIER.md"))?;
 
     Ok(report)
 }

@@ -5,7 +5,9 @@ use rw_schema::{
     SCHEMA_VERSION,
 };
 use rw_sim::write_bytes_atomic;
-use rw_verify::{verify_evidence_bundle, VerificationReport};
+use rw_verify::{
+    audit_policy_pair_diff, verify_evidence_bundle, IndependentDiffAuditReport, VerificationReport,
+};
 use serde::{Deserialize, Serialize};
 use std::path::Path;
 
@@ -24,6 +26,7 @@ pub struct PortfolioDemoReport {
     pub schedule_churn_delta_count: i64,
     pub departure_cancellations_delta: i64,
     pub verification: VerificationReport,
+    pub diff_audit: IndependentDiffAuditReport,
     pub both_locally_legal: bool,
     pub evidence_bundle_path: String,
 }
@@ -52,14 +55,28 @@ pub fn run_portfolio_distinction_demo(out_dir: &Path) -> RwResult<PortfolioDemoR
 
     let pinned = SeparationRuleset::recat_heathrow_default();
     let verification = verify_evidence_bundle(&bundle, Some(&pinned));
-    let both_locally_legal = verification.passed;
-
     let connections_saved_delta_pax = robust_plan.metrics.connections_saved_pax as i64
         - punc_plan.metrics.connections_saved_pax as i64;
     let schedule_churn_delta_count = robust_plan.metrics.schedule_churn_count as i64
         - punc_plan.metrics.schedule_churn_count as i64;
     let departure_cancellations_delta = robust_plan.metrics.cancelled_flights as i64
         - punc_plan.metrics.cancelled_flights as i64;
+
+    let diff_audit = audit_policy_pair_diff(
+        &scenario,
+        &punc_plan,
+        &robust_plan,
+        connections_saved_delta_pax,
+        schedule_churn_delta_count,
+        departure_cancellations_delta,
+        Some(&pinned),
+    );
+    let both_locally_legal = verification.passed
+        && diff_audit.policy_a_legal
+        && diff_audit.policy_b_legal
+        && diff_audit.claimed_pax_delta_verified
+        && diff_audit.claimed_churn_delta_verified
+        && diff_audit.claimed_cancel_delta_verified;
 
     let bundle_path = out_dir.join("portfolio_evidence_bundle.json");
     let bundle_bytes = serde_json::to_vec_pretty(&bundle)
@@ -78,6 +95,7 @@ pub fn run_portfolio_distinction_demo(out_dir: &Path) -> RwResult<PortfolioDemoR
         schedule_churn_delta_count,
         departure_cancellations_delta,
         verification,
+        diff_audit,
         both_locally_legal,
         evidence_bundle_path: bundle_path.display().to_string(),
     };
