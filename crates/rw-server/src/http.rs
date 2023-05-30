@@ -1,3 +1,7 @@
+use crate::analytics_handlers::{
+    handle_ablation, handle_benchmarks, handle_fuzz_suite, handle_pareto,
+    handle_playback_and_respite, handle_policy_diff, handle_sensitivity, handle_trace_codec,
+};
 use crate::handlers::{
     handle_acceptance, handle_author_validate, handle_compare, handle_get_scenario,
     handle_health, handle_inject_disruption, handle_list_scenarios, handle_neg_controls,
@@ -58,6 +62,32 @@ fn dispatch_request(mut req: Request, web_dir: &Path) {
             Ok(body) => send_result(req, handle_inject_disruption(&body)),
             Err(e) => send_error(req, e),
         },
+        (Method::Post, "/api/analytics/playback") => match read_body_bounded(&mut req) {
+            Ok(body) => send_result(req, handle_playback_and_respite(&body)),
+            Err(e) => send_error(req, e),
+        },
+        (Method::Post, "/api/analytics/pareto") => match read_body_bounded(&mut req) {
+            Ok(body) => send_result(req, handle_pareto(&body)),
+            Err(e) => send_error(req, e),
+        },
+        (Method::Post, "/api/analytics/sensitivity") => match read_body_bounded(&mut req) {
+            Ok(body) => send_result(req, handle_sensitivity(&body)),
+            Err(e) => send_error(req, e),
+        },
+        (Method::Post, "/api/analytics/ablation") => match read_body_bounded(&mut req) {
+            Ok(body) => send_result(req, handle_ablation(&body)),
+            Err(e) => send_error(req, e),
+        },
+        (Method::Post, "/api/analytics/diff") => match read_body_bounded(&mut req) {
+            Ok(body) => send_result(req, handle_policy_diff(&body)),
+            Err(e) => send_error(req, e),
+        },
+        (Method::Post, "/api/analytics/benchmarks") => send_result(req, handle_benchmarks()),
+        (Method::Post, "/api/analytics/trace") => match read_body_bounded(&mut req) {
+            Ok(body) => send_result(req, handle_trace_codec(&body)),
+            Err(e) => send_error(req, e),
+        },
+        (Method::Post, "/api/analytics/fuzz") => send_result(req, handle_fuzz_suite()),
         (Method::Get, _) => serve_static(req, web_dir, path),
         _ => {
             let err = RwError::validation(format!("unsupported route {} {}", req.method(), path));
