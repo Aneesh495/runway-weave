@@ -1,3 +1,5 @@
+mod extra_cmds;
+
 use rw_acceptance::{run_full_acceptance_campaign, run_portfolio_distinction_demo};
 use rw_heathrow::{
     load_builtin_scenario, load_scenario_from_path, save_scenario_atomic, scenario_catalog,
@@ -54,6 +56,17 @@ fn dispatch(args: &[String]) -> RwResult<()> {
         "neg-controls" => cmd_neg_controls(rest),
         "export-scenario" => cmd_export_scenario(rest),
         "serve" => cmd_serve(rest),
+        "bench" => extra_cmds::cmd_bench(rest),
+        "ablation" => extra_cmds::cmd_ablation(rest),
+        "soak" => extra_cmds::cmd_soak(rest),
+        "respite" => extra_cmds::cmd_respite(rest),
+        "diff" => extra_cmds::cmd_diff(rest),
+        "pack" => extra_cmds::cmd_pack(rest),
+        "trace" => extra_cmds::cmd_trace(rest),
+        "playback" => extra_cmds::cmd_playback(rest),
+        "pareto" => extra_cmds::cmd_pareto(rest),
+        "sensitivity" => extra_cmds::cmd_sensitivity(rest),
+        "fuzz" => extra_cmds::cmd_fuzz(rest),
         other => Err(RwError::validation(format!(
             "unknown subcommand '{}'; run with --help",
             other
@@ -77,6 +90,17 @@ fn print_usage() {
           verify --bundle FILE [--out F]          Independently verify an evidence bundle\n  \
           neg-controls --bundle FILE [--out F]    Run 5 rehashed semantic negative controls (G05)\n  \
           export-scenario --scenario ID --out F   Export validated scenario JSON for authoring\n  \
+          bench [--out F]                         Run scaling benchmarks and 3-day soak\n  \
+          ablation [--scenario ID] [--out F]      Run optimizer ablation, Pareto, and VSS study\n  \
+          soak [--days N] [--out F]               Run continuous multi-day checkpoint soak\n  \
+          respite [--scenario ID] [--out F]       Compute fuel, CO2, taxi, and noise respite\n  \
+          diff [--scenario ID] [--out F]          Compute & audit Punctuality vs Robust diff\n  \
+          pack --out-dir DIR                      Export all executable scenario JSON packs\n  \
+          trace [--scenario ID] [--out F]         Encode deterministic RWTRC01 telemetry stream\n  \
+          playback [--scenario ID] [--out F]      Dump timeline playback frames\n  \
+          pareto [--scenario ID] [--out F]        Explore multi-objective policy Pareto frontier\n  \
+          sensitivity [--scenario ID] [--out F]   Run uncertainty radius VSS sensitivity sweep\n  \
+          fuzz [--out F]                          Run verifier malformed-input fuzz harness\n  \
           serve [--host H] [--port P] [--web-dir D] Launch interactive Operations Studio server",
         ENGINE_VERSION, SCHEMA_VERSION
     );
