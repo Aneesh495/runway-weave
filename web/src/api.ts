@@ -117,3 +117,49 @@ export async function injectDisruption(payload: {
     body: JSON.stringify(payload),
   });
 }
+
+export async function fetchPlaybackAndRespite(scenarioId: string): Promise<{
+  scenario_id: string;
+  frames: Array<{
+    formatted_time: string;
+    arrival_queue_depth: number;
+    departure_queue_depth: number;
+    deicing_queue_depth: number;
+  }>;
+  environment: {
+    airborne_hold_fuel_kg: number;
+    ground_taxi_fuel_kg: number;
+    apu_delay_fuel_kg: number;
+    total_co2_tonnes: number;
+    corridor_exposures: Array<{
+      corridor_id: string;
+      community_name: string;
+      exposed_movements: number;
+      total_qc_milli: number;
+      respite_hours: number;
+    }>;
+    westerly_respite_balance_score: number;
+  };
+}> {
+  return fetchJson("/api/analytics/playback", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ scenario_id: scenarioId, step_secs: 900 }),
+  });
+}
+
+export async function fetchPolicyDiff(scenarioId: string): Promise<unknown> {
+  return fetchJson("/api/analytics/diff", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ scenario_id: scenarioId }),
+  });
+}
+
+export async function fetchAblationStudy(scenarioId: string): Promise<unknown> {
+  return fetchJson("/api/analytics/ablation", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ scenario_id: scenarioId }),
+  });
+}

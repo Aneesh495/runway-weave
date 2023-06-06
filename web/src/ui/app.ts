@@ -1,5 +1,8 @@
 import {
   compareAllPolicies,
+  fetchAblationStudy,
+  fetchPlaybackAndRespite,
+  fetchPolicyDiff,
   getHealth,
   injectDisruption,
   listScenarios,
@@ -8,12 +11,19 @@ import {
   runPortfolioDemo,
 } from "../api.js";
 import { renderAirportSchematic } from "../render/airport_canvas.js";
+import { renderNoiseRespiteMap } from "../render/noise_respite_map.js";
+import { renderQueueCharts } from "../render/queue_charts.js";
+import { renderTailRotationGantt } from "../render/tail_gantt.js";
 import { renderGanttTimeline } from "../render/timeline_gantt.js";
 import { formatSimTime, studioState } from "../state.js";
 import type { PolicyKind } from "../types.js";
+import { renderAblationAndSensitivity, type AblationPayload } from "./ablation_panel.js";
 import { renderComparePanel, renderPortfolioCard } from "./compare_panel.js";
+import { renderPolicyDiffInspector, type PolicyDiffPayload } from "./diff_inspector.js";
+import { installKeyboardShortcuts } from "./help_shortcuts.js";
 import { renderEventLog, renderKpiStrip, renderOpsBoard } from "./ops_board.js";
 import { renderPaxAndTailPanels } from "./pax_tail_inspector.js";
+import { renderRuleTraceInspector } from "./rule_trace_drawer.js";
 import { setupScenarioAuthoring } from "./scenario_author.js";
 import { downloadAuditBundle, renderVerifierPanel } from "./verifier_panel.js";
 
@@ -133,7 +143,15 @@ function redrawCanvases(): void {
     studioState.plan,
     studioState.playbackTime,
   );
+  renderTailRotationGantt(
+    byId<HTMLCanvasElement>("tail-gantt-canvas"),
+    studioState.scenario,
+    studioState.plan,
+  );
 }
+
+let cachedDiff: PolicyDiffPayload | null = null;
+let cachedAblation: AblationPayload | null = null;
 
 function renderAll(): void {
   const sc = studioState.scenario;
@@ -145,6 +163,7 @@ function renderAll(): void {
   redrawCanvases();
   renderPlaybackBar();
   renderEventLog(byId("event-log-list"), sc);
+  renderRuleTraceInspector(byId("rule-trace-drawer"), sc, plan, null);
   renderOpsBoard(byId("ops-board-container"), sc, plan);
   renderPortfolioCard(byId("portfolio-card"), studioState.portfolioDemo);
   renderComparePanel(
@@ -152,6 +171,8 @@ function renderAll(): void {
     byId<HTMLCanvasElement>("pareto-canvas"),
     studioState.comparison,
   );
+  renderPolicyDiffInspector(byId("diff-inspector-wrap"), cachedDiff);
+  renderAblationAndSensitivity(byId("ablation-wrap"), cachedAblation);
   renderPaxAndTailPanels(
     byId("pax-banks-wrap"),
     byId("tail-chains-wrap"),
@@ -279,6 +300,70 @@ async function init(): Promise<void> {
     if (studioState.scenario && studioState.plan && studioState.verification) {
       downloadAuditBundle(studioState.scenario, studioState.plan, studioState.verification);
     }
+  });
+
+  byId("btn-load-analytics").addEventListener("click", async () => {
+    setStatus("Computing queue curves and community noise respite corridors...");
+    try {
+      const res = await fetchPlaybackAndRespite(studioState.scenarioId);
+      renderQueueCharts(byId<HTMLCanvasElement>("queue-canvas"), res.frames);
+      renderNoiseRespiteMap(byId<HTMLCanvasElement>("respite-canvas"), res.environment);
+      setStatus(
+        `Analytics loaded: CO2=${res.environment.total_co2_tonnes.toFixed(1)}t, respite balance=${(res.environment.westerly_respite_balance_score * 100).toFixed(1)}%.`,
+        studioState.verification?.passed,
+      );
+    } catch (err) {
+      setStatus(`Analytics failed: ${(err as Error).message}`, false);
+    }
+  });
+
+  byId("btn-run-diff").addEventListener("click", async () => {
+    setStatus("Computing flight-level diff and independent audit...");
+    try {
+      cachedDiff = (await fetchPolicyDiff(studioState.scenarioId)) as PolicyDiffPayload;
+      renderAll();
+      setStatus(
+        `Plan diff audited: ${cachedDiff.diff.changed_slots.length} slot deltas, ${cachedDiff.diff.connections_rescued_by_b.length} connections rescued.`,
+        cachedDiff.independent_audit.policy_a_legal && cachedDiff.independent_audit.policy_b_legal,
+      );
+    } catch (err) {
+      setStatus(`Diff audit failed: ${(err as Error).message}`, false);
+    }
+  });
+
+  byId("btn-run-ablation").addEventListener("click", async () => {
+    setStatus("Running 4-variant ablation, Pareto frontier, and VSS sensitivity sweep...");
+    try {
+      cachedAblation = (await fetchAblationStudy(studioState.scenarioId)) as AblationPayload;
+      renderAll();
+      setStatus(
+        `Ablation & VSS complete: mean VSS=$${cachedAblation.sensitivity.mean_vss.toLocaleString()}.`,
+        studioState.verification?.passed,
+      );
+    } catch (err) {
+      setStatus(`Ablation study failed: ${(err as Error).message}`, false);
+    }
+  });
+
+  installKeyboardShortcuts({
+    onTogglePlay: () => {
+      studioState.playing = !studioState.playing;
+      renderPlaybackBar();
+    },
+    onStepForward: () => {
+      studioState.playbackTime += 300;
+      redrawCanvases();
+    },
+    onStepBackward: () => {
+      studioState.playbackTime = Math.max(0, studioState.playbackTime - 300);
+      redrawCanvases();
+    },
+    onSwitchTab: (tabName) => {
+      document.querySelector<HTMLButtonElement>(`[data-tab="${tabName}"]`)?.click();
+    },
+    onFocusFilter: () => {
+      byId<HTMLInputElement>("flight-filter-input").focus();
+    },
   });
 
   byId<HTMLInputElement>("flight-filter-input").addEventListener("input", (e) => {
