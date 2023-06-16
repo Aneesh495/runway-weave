@@ -1,3 +1,4 @@
+pub mod airspace_fixes;
 pub mod authoring;
 pub mod calendar;
 pub mod connections;
@@ -7,9 +8,16 @@ pub mod fleet_specs;
 pub mod profile;
 pub mod rotations;
 pub mod scenarios;
+pub mod seasonal_demands;
 pub mod sources;
 pub mod stand_topology;
+pub mod synthetic_schedules;
+pub mod terminal_gates;
 
+pub use airspace_fixes::{
+    assign_holding_stack, assign_sid_route, sid_adjusted_departure_separation_secs,
+    HoldingStackId, HoldingStackSpec, SidRouteGroup, HEATHROW_HOLDING_STACKS,
+};
 pub use authoring::{
     load_scenario_from_path, parse_and_validate_scenario_json, save_scenario_atomic,
 };
@@ -24,6 +32,10 @@ pub use fleet_specs::{
 pub use profile::{build_heathrow_profile, HeathrowProfileConfig};
 pub use rotations::build_tail_rotations;
 pub use scenarios::{load_builtin_scenario, scenario_catalog, ScenarioCatalogEntry};
+pub use seasonal_demands::{
+    annual_implied_atms_from_monthly_curve, caa_2025_deviation_pct, MonthlyDemandProfile,
+    HEATHROW_MONTHLY_SEASONALITY,
+};
 pub use sources::{
     public_source_registry, HeathrowAggregatePriors, PublicSourceReference,
     HEATHROW_AGGREGATE_PRIORS,
@@ -31,4 +43,8 @@ pub use sources::{
 pub use stand_topology::{
     heathrow_taxi_topology, lookup_taxi_edge, CommunityNoiseCorridor, RunwayTerminalTaxiEdge,
     HEATHROW_NOISE_CORRIDORS,
+};
+pub use synthetic_schedules::{build_lifeline_feeder_wave, build_monthly_calibrated_scenario};
+pub use terminal_gates::{
+    build_heathrow_stand_inventory, count_stands_by_wake_compatibility, StandSlotSpec,
 };
