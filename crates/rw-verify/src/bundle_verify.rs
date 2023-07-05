@@ -438,5 +438,15 @@ mod tests {
             Some(&pinned),
         );
         assert!(diff_audit.policy_a_legal && diff_audit.claimed_pax_delta_verified);
+
+        let ext = crate::adversarial_mutations::run_extended_adversarial_suite(&bundle, &pinned);
+        assert_eq!(ext.total_controls, 9);
+        assert!(ext.all_rejected, "extended control slipped past: {:?}", ext.cases);
+
+        let deep = crate::evidence_inspector::inspect_bundle_deeply(
+            &bundle,
+            rw_schema::calibration::IataSeason::Winter,
+        );
+        assert!(deep.verification_passed);
     }
 }

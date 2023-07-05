@@ -1,5 +1,8 @@
+pub mod adversarial_mutations;
 pub mod bundle_verify;
 pub mod diff_audit;
+pub mod evidence_inspector;
+pub mod fairness_and_quota_audit;
 pub mod fuzz_harness;
 pub mod neg_controls;
 pub mod pax_and_causality;
@@ -7,11 +10,14 @@ pub mod resource_check;
 pub mod runway_check;
 pub mod stand_and_respite_check;
 
+pub use adversarial_mutations::{run_extended_adversarial_suite, ExtendedAdversarialReport};
 pub use bundle_verify::{
     verify_evidence_bundle, verify_plan_against_scenario, PlanVerificationSummary,
     VerificationReport,
 };
 pub use diff_audit::{audit_policy_pair_diff, IndependentDiffAuditReport};
+pub use evidence_inspector::{inspect_bundle_deeply, verify_directory_manifest, DeepBundleInspection};
+pub use fairness_and_quota_audit::{audit_quota_and_lifeline_fairness, QuotaAndFairnessAudit};
 pub use fuzz_harness::{run_verifier_fuzz_suite, FuzzVerificationReport};
 pub use neg_controls::{
     run_semantic_negative_controls, NegativeControlCaseResult, NegativeControlSuiteReport,
