@@ -5,12 +5,14 @@ pub mod calibration;
 pub mod codecs;
 pub mod contract_checks;
 pub mod curfew_ledger;
+pub mod diversion;
 pub mod error;
 pub mod event_log;
 pub mod evidence;
 pub mod flight;
 pub mod network_graph;
 pub mod query;
+pub mod report_tables;
 pub mod time;
 pub mod validate;
 pub mod version;
@@ -25,7 +27,12 @@ pub use audit_trail::{diff_schedule_plans, ConnectionFlipDelta, FlightSlotDelta,
 pub use calibration::{HeathrowCalendarRule, IataSeason};
 pub use codecs::{decode_plan_trace, encode_plan_trace, CompactTraceHeader, TRACE_MAGIC};
 pub use contract_checks::check_metrics_internal_consistency;
-pub use curfew_ledger::{max_qc_points_for_band, night_preferred_landing_runway, NightQuotaLedger, NightSessionEntry};
+pub use curfew_ledger::{
+    max_qc_points_for_band, night_preferred_landing_runway, NightQuotaLedger, NightSessionEntry,
+};
+pub use diversion::{
+    select_diversion_alternate, DiversionAirportSpec, DiversionRecord, UK_DIVERSION_ALTERNATES,
+};
 pub use error::{ErrorCode, ErrorSeverity, ExitCode, RwError, RwResult, ValidationReport};
 pub use event_log::{EventKind, ScenarioBundle, ScenarioEvent, UncertaintyBranch};
 pub use evidence::{
@@ -38,6 +45,7 @@ pub use flight::{
 };
 pub use network_graph::{DependencyEdgeKind, HubDependencyEdge, HubDependencyGraph};
 pub use query::{FlightQueryFilter, ScenarioIndex, SliceSummary};
+pub use report_tables::{format_assignments_csv, format_policy_comparison_table};
 pub use time::{KnownAtBarrier, SimInstant, TimeWindow};
 pub use validate::{validate_plan_contract, validate_scenario_bundle};
 pub use version::{check_schema_version, ResourceBounds, ENGINE_VERSION, SCHEMA_VERSION};
