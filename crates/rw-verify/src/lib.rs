@@ -1,3 +1,4 @@
+pub mod acdm_and_sid_check;
 pub mod adversarial_mutations;
 pub mod bundle_verify;
 pub mod diff_audit;
@@ -9,7 +10,9 @@ pub mod pax_and_causality;
 pub mod resource_check;
 pub mod runway_check;
 pub mod stand_and_respite_check;
+pub mod wave_invariants;
 
+pub use acdm_and_sid_check::{verify_acdm_milestones_from_assignments, AcdmVerificationReport};
 pub use adversarial_mutations::{run_extended_adversarial_suite, ExtendedAdversarialReport};
 pub use bundle_verify::{
     verify_evidence_bundle, verify_plan_against_scenario, PlanVerificationSummary,
@@ -26,3 +29,4 @@ pub use pax_and_causality::verify_connections_and_causality;
 pub use resource_check::verify_resources_and_curfew;
 pub use runway_check::verify_runway_clearances;
 pub use stand_and_respite_check::{audit_stands_deicing_and_transitions, StandAndRespiteAudit};
+pub use wave_invariants::{audit_wave_capacity_and_epoch_monotonicity, WaveInvariantAudit};
