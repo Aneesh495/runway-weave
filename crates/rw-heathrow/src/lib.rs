@@ -1,10 +1,13 @@
 pub mod airspace_fixes;
 pub mod authoring;
 pub mod calendar;
+pub mod carrier_alliances;
 pub mod connections;
 pub mod disruption_library;
 pub mod export_pack;
 pub mod fleet_specs;
+pub mod gate_conflict_zones;
+pub mod met_priors;
 pub mod profile;
 pub mod rotations;
 pub mod scenarios;
@@ -22,12 +25,20 @@ pub use authoring::{
     load_scenario_from_path, parse_and_validate_scenario_json, save_scenario_atomic,
 };
 pub use calendar::{generate_christmas_calendar, CHRISTMAS_BANK_WAVES};
+pub use carrier_alliances::{
+    carriers_share_alliance, lookup_carrier_profile, AllianceGroup, CarrierProfile,
+    HEATHROW_CARRIER_PROFILES,
+};
 pub use connections::build_passenger_connections;
 pub use disruption_library::{compose_disruptions, DisruptionTemplate};
 pub use export_pack::{export_executable_scenario_pack, ScenarioPackManifest};
 pub use fleet_specs::{
     lookup_fleet_spec, lookup_fleet_spec_by_wake, AircraftPerformanceSpec,
     FLEET_PERFORMANCE_CATALOG,
+};
+pub use gate_conflict_zones::{pushback_zone_for, PushbackConflictZone, HEATHROW_PUSHBACK_ZONES};
+pub use met_priors::{
+    dominant_flow_for_month, lookup_met_prior, MonthlyMetPrior, HEATHROW_MET_PRIORS,
 };
 pub use profile::{build_heathrow_profile, HeathrowProfileConfig};
 pub use rotations::build_tail_rotations;
