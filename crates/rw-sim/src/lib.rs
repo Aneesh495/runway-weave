@@ -1,4 +1,6 @@
+pub mod acdm_tracker;
 pub mod checkpoint;
+pub mod diversion_model;
 pub mod engine;
 pub mod fairness;
 pub mod fuel_emissions;
@@ -14,8 +16,12 @@ pub mod tail_tracker;
 pub mod taxi_network;
 pub mod turnaround_waves;
 pub mod uncertainty;
+pub mod wave_telemetry;
+pub mod weather_engine;
 
+pub use acdm_tracker::{build_acdm_compliance_summary, AcdmComplianceSummary};
 pub use checkpoint::{write_bytes_atomic, SafeTempDir, SimulationCheckpoint};
+pub use diversion_model::{evaluate_stack_overflow_diversions, DiversionRecourseReport};
 pub use engine::{compute_metrics, simulate_directives, SlotDirective};
 pub use fairness::{evaluate_carrier_fairness, CarrierFairnessReport};
 pub use fuel_emissions::{
@@ -33,3 +39,5 @@ pub use tail_tracker::{TailRotationTracker, TailState};
 pub use taxi_network::{evaluate_surface_taxi_network, SurfaceTaxiReport};
 pub use turnaround_waves::{compute_turnaround_critical_path, TurnaroundStageBreakdown};
 pub use uncertainty::{sample_frozen_uncertainty_draws, RealizedEnvironment};
+pub use wave_telemetry::{build_wave_telemetry_series, WaveTelemetryBin, WaveTelemetryTimeseries};
+pub use weather_engine::{simulate_weather_trajectory, MetarEpochState, VisibilityCategory};
