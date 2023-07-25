@@ -39,8 +39,8 @@ pub fn simulate_weather_trajectory(
     } else {
         FlowDirection::Easterly
     };
-    let mut cur_rvr: u16 = 3_000;
-    let mut freezing = false;
+    let mut cur_rvr: u16;
+    let mut freezing: bool;
 
     while t < horizon.end && out.len() < 72 {
         let next_t = t.add_secs(3_600).min(horizon.end);
