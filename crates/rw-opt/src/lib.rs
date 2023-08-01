@@ -5,14 +5,18 @@ pub mod benders_cuts;
 pub mod column_gen;
 pub mod cost;
 pub mod counterfactual;
+pub mod deicing_scheduler;
 pub mod exact_window;
 pub mod fairness_allocator;
 pub mod master_allocator;
 pub mod pareto;
 pub mod recourse_tree;
+pub mod rolling_alns_hybrid;
 pub mod rolling_robust;
+pub mod runway_dp;
 pub mod sensitivity;
 pub mod slot_scheduler;
+pub mod swap_optimizer;
 
 pub use alns::{refine_with_alns, AlnsSearchStats};
 pub use bank_synchronizer::{analyze_bank_synchronization, BankSyncReport, BankWaveSyncStatus};
@@ -27,13 +31,19 @@ pub use counterfactual::{
     evaluate_plan_on_heldout_branch, run_matched_policy_suite, ComparisonSuiteResult,
     HeldoutEvaluationSummary, PolicyComparisonRow,
 };
+pub use deicing_scheduler::{
+    schedule_deicing_pads_coupled, DeicingPadAllocation, DeicingSchedulePlan,
+};
 pub use exact_window::{solve_exact_small_window, ExactWindowResult};
 pub use fairness_allocator::{audit_recovery_equity, FairnessComplianceSummary};
 pub use master_allocator::{solve_master_allocation, MasterAllocationPlan};
 pub use pareto::{explore_pareto_frontier, ParetoFrontierReport, ParetoPoint};
 pub use recourse_tree::{evaluate_wasserstein_recourse_bound, WassersteinRecourseBound};
+pub use rolling_alns_hybrid::{run_hybrid_rolling_alns, HybridRecoveryResult};
 pub use rolling_robust::run_rolling_robust_policy;
+pub use runway_dp::{optimize_single_runway_dp, RunwayDpSequence};
 pub use sensitivity::{
     run_uncertainty_sensitivity_sweep, UncertaintyRadiusPoint, UncertaintySensitivityReport,
 };
 pub use slot_scheduler::build_local_slot_directives;
+pub use swap_optimizer::{propose_beneficial_tail_swaps, TailSwapPlanReport, TailSwapProposal};
