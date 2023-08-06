@@ -1,6 +1,7 @@
 pub mod analytics_handlers;
 pub mod handlers;
 pub mod http;
+pub mod studio_routes;
 
 pub use analytics_handlers::{
     handle_ablation, handle_benchmarks, handle_fuzz_suite, handle_pareto,
@@ -12,3 +13,7 @@ pub use handlers::{
     handle_portfolio_demo, handle_run,
 };
 pub use http::serve_http;
+pub use studio_routes::{
+    handle_e2e_parity, handle_extended_adversarial, handle_full_studio_analytics,
+    handle_multiseed_campaign, handle_winter_campaign,
+};

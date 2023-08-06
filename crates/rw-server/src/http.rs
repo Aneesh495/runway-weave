@@ -7,6 +7,10 @@ use crate::handlers::{
     handle_health, handle_inject_disruption, handle_list_scenarios, handle_neg_controls,
     handle_portfolio_demo, handle_run,
 };
+use crate::studio_routes::{
+    handle_e2e_parity, handle_extended_adversarial, handle_full_studio_analytics,
+    handle_multiseed_campaign, handle_winter_campaign,
+};
 use rw_schema::{RwError, RwResult};
 use serde::Serialize;
 use std::fs;
@@ -88,6 +92,22 @@ fn dispatch_request(mut req: Request, web_dir: &Path) {
             Err(e) => send_error(req, e),
         },
         (Method::Post, "/api/analytics/fuzz") => send_result(req, handle_fuzz_suite()),
+        (Method::Post, "/api/studio/full") => match read_body_bounded(&mut req) {
+            Ok(body) => send_result(req, handle_full_studio_analytics(&body)),
+            Err(e) => send_error(req, e),
+        },
+        (Method::Post, "/api/studio/campaign") => match read_body_bounded(&mut req) {
+            Ok(body) => send_result(req, handle_multiseed_campaign(&body)),
+            Err(e) => send_error(req, e),
+        },
+        (Method::Post, "/api/studio/winter") => send_result(req, handle_winter_campaign()),
+        (Method::Post, "/api/studio/replay-e2e") => match read_body_bounded(&mut req) {
+            Ok(body) => send_result(req, handle_e2e_parity(&body)),
+            Err(e) => send_error(req, e),
+        },
+        (Method::Post, "/api/studio/adversarial") => {
+            send_result(req, handle_extended_adversarial())
+        }
         (Method::Get, _) => serve_static(req, web_dir, path),
         _ => {
             let err = RwError::validation(format!("unsupported route {} {}", req.method(), path));
