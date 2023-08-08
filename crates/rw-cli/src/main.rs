@@ -1,4 +1,5 @@
 mod extra_cmds;
+mod report_cmds;
 
 use rw_acceptance::{run_full_acceptance_campaign, run_portfolio_distinction_demo};
 use rw_heathrow::{
@@ -67,6 +68,12 @@ fn dispatch(args: &[String]) -> RwResult<()> {
         "pareto" => extra_cmds::cmd_pareto(rest),
         "sensitivity" => extra_cmds::cmd_sensitivity(rest),
         "fuzz" => extra_cmds::cmd_fuzz(rest),
+        "briefing" => report_cmds::cmd_briefing(rest),
+        "campaign" => report_cmds::cmd_campaign(rest),
+        "winter-study" => report_cmds::cmd_winter_study(rest),
+        "adversarial" => report_cmds::cmd_adversarial(rest),
+        "replay-e2e" => report_cmds::cmd_replay_e2e(rest),
+        "studio-audit" => report_cmds::cmd_studio_audit(rest),
         other => Err(RwError::validation(format!(
             "unknown subcommand '{}'; run with --help",
             other
@@ -101,6 +108,12 @@ fn print_usage() {
           pareto [--scenario ID] [--out F]        Explore multi-objective policy Pareto frontier\n  \
           sensitivity [--scenario ID] [--out F]   Run uncertainty radius VSS sensitivity sweep\n  \
           fuzz [--out F]                          Run verifier malformed-input fuzz harness\n  \
+          briefing [--scenario ID] [--csv F]      Print matched comparison table & CSV\n  \
+          campaign [--scenario ID] [--draws N]    Run multi-seed stability campaign\n  \
+          winter-study [--out F]                  Run winter de-icing pad sensitivity study\n  \
+          adversarial [--out F]                   Run 9-case rehashed adversarial mutation suite\n  \
+          replay-e2e [--scenario ID] [--out F]    Verify bit-exact E2E & RWTRC01 replay parity\n  \
+          studio-audit [--scenario ID] [--out F]  Run full stacks/SID/ACDM/Benders/ledger audit\n  \
           serve [--host H] [--port P] [--web-dir D] Launch interactive Operations Studio server",
         ENGINE_VERSION, SCHEMA_VERSION
     );
