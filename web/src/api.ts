@@ -163,3 +163,23 @@ export async function fetchAblationStudy(scenarioId: string): Promise<unknown> {
     body: JSON.stringify({ scenario_id: scenarioId }),
   });
 }
+
+export async function fetchFullStudioAnalytics(scenarioId: string): Promise<unknown> {
+  return fetchJson("/api/studio/full", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ scenario_id: scenarioId }),
+  });
+}
+
+export async function fetchMultiSeedCampaign(scenarioId: string): Promise<unknown> {
+  return fetchJson("/api/studio/campaign", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ scenario_id: scenarioId, draw_count: 5 }),
+  });
+}
+
+export async function fetchWinterCampaign(): Promise<unknown> {
+  return fetchJson("/api/studio/winter", { method: "POST" });
+}

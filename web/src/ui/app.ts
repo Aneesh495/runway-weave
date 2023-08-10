@@ -1,8 +1,11 @@
 import {
   compareAllPolicies,
   fetchAblationStudy,
+  fetchFullStudioAnalytics,
+  fetchMultiSeedCampaign,
   fetchPlaybackAndRespite,
   fetchPolicyDiff,
+  fetchWinterCampaign,
   getHealth,
   injectDisruption,
   listScenarios,
@@ -11,13 +14,31 @@ import {
   runPortfolioDemo,
 } from "../api.js";
 import { renderAirportSchematic } from "../render/airport_canvas.js";
+import { renderBendersConvergenceChart, type EpochTraceLike } from "../render/benders_convergence.js";
 import { renderNoiseRespiteMap } from "../render/noise_respite_map.js";
 import { renderQueueCharts } from "../render/queue_charts.js";
+import {
+  renderHoldingStacksAndSid,
+  type HoldingStackItem,
+  type SidDivergenceSummary,
+} from "../render/stack_and_sid_canvas.js";
 import { renderTailRotationGantt } from "../render/tail_gantt.js";
+import { renderTerminalApronMatrix } from "../render/terminal_apron_canvas.js";
 import { renderGanttTimeline } from "../render/timeline_gantt.js";
+import { verifyPlanInBrowser } from "../sim/browser_verifier.js";
 import { formatSimTime, studioState } from "../state.js";
 import type { PolicyKind } from "../types.js";
 import { renderAblationAndSensitivity, type AblationPayload } from "./ablation_panel.js";
+import {
+  renderAcdmAndQuotaPanels,
+  type AcdmMilestoneRow,
+  type NightLedgerPayload,
+} from "./acdm_milestones.js";
+import {
+  renderCampaignAndWinterPanels,
+  type MultiSeedPayload,
+  type WinterCampaignPayload,
+} from "./campaign_explorer.js";
 import { renderComparePanel, renderPortfolioCard } from "./compare_panel.js";
 import { renderPolicyDiffInspector, type PolicyDiffPayload } from "./diff_inspector.js";
 import { installKeyboardShortcuts } from "./help_shortcuts.js";
@@ -148,16 +169,42 @@ function redrawCanvases(): void {
     studioState.scenario,
     studioState.plan,
   );
+  renderTerminalApronMatrix(
+    byId<HTMLCanvasElement>("apron-canvas"),
+    studioState.scenario,
+    studioState.plan,
+    studioState.playbackTime,
+  );
+  renderHoldingStacksAndSid(
+    byId<HTMLCanvasElement>("stacks-sid-canvas"),
+    cachedDeep?.holding_stacks.stacks ?? [],
+    cachedDeep?.sid_divergence ?? null,
+  );
+  const traces = (studioState.plan as unknown as { epoch_traces?: EpochTraceLike[] }).epoch_traces ?? [];
+  renderBendersConvergenceChart(byId<HTMLCanvasElement>("benders-canvas"), traces);
 }
 
 let cachedDiff: PolicyDiffPayload | null = null;
 let cachedAblation: AblationPayload | null = null;
+let cachedDeep: {
+  holding_stacks: { stacks: HoldingStackItem[] };
+  sid_divergence: SidDivergenceSummary;
+  acdm_summary: { atfm_compliance_pct: number; sample_milestones: AcdmMilestoneRow[] };
+  night_ledger: NightLedgerPayload;
+} | null = null;
+let cachedMultiSeed: MultiSeedPayload | null = null;
+let cachedWinter: WinterCampaignPayload | null = null;
 
 function renderAll(): void {
   const sc = studioState.scenario;
   const plan = studioState.plan;
   const ver = studioState.verification;
   if (!sc || !plan || !ver) return;
+
+  const browserCheck = verifyPlanInBrowser(sc, plan);
+  if (!browserCheck.passed) {
+    setStatus(`Browser sanity check caught issue: ${browserCheck.failures.join("; ")}`, false);
+  }
 
   renderKpiStrip(byId("kpi-strip"), plan);
   redrawCanvases();
@@ -173,11 +220,19 @@ function renderAll(): void {
   );
   renderPolicyDiffInspector(byId("diff-inspector-wrap"), cachedDiff);
   renderAblationAndSensitivity(byId("ablation-wrap"), cachedAblation);
+  renderCampaignAndWinterPanels(byId("campaign-explorer-wrap"), cachedMultiSeed, cachedWinter);
   renderPaxAndTailPanels(
     byId("pax-banks-wrap"),
     byId("tail-chains-wrap"),
     sc,
     plan,
+  );
+  renderAcdmAndQuotaPanels(
+    byId("acdm-wrap"),
+    byId("ledger-wrap"),
+    cachedDeep?.acdm_summary.sample_milestones ?? [],
+    cachedDeep?.acdm_summary.atfm_compliance_pct ?? 100,
+    cachedDeep?.night_ledger ?? null,
   );
   renderVerifierPanel(
     byId("verifier-summary-wrap"),
@@ -342,6 +397,39 @@ async function init(): Promise<void> {
       );
     } catch (err) {
       setStatus(`Ablation study failed: ${(err as Error).message}`, false);
+    }
+  });
+
+  byId("btn-load-studio-deep").addEventListener("click", async () => {
+    setStatus("Loading holding stacks, SID divergence, A-CDM milestones, and night QC ledger...");
+    try {
+      cachedDeep = (await fetchFullStudioAnalytics(studioState.scenarioId)) as typeof cachedDeep;
+      renderAll();
+      setStatus(
+        `Deep Studio Analytics loaded for ${studioState.scenarioId}.`,
+        studioState.verification?.passed,
+      );
+    } catch (err) {
+      setStatus(`Deep analytics failed: ${(err as Error).message}`, false);
+    }
+  });
+
+  byId("btn-run-campaigns").addEventListener("click", async () => {
+    setStatus("Running 5-seed stochastic stability campaign and winter de-icing pad study...");
+    try {
+      const [ms, win] = await Promise.all([
+        fetchMultiSeedCampaign(studioState.scenarioId),
+        fetchWinterCampaign(),
+      ]);
+      cachedMultiSeed = ms as MultiSeedPayload;
+      cachedWinter = win as WinterCampaignPayload;
+      renderAll();
+      setStatus(
+        `Campaigns complete: ${cachedMultiSeed.draw_count} draws verified=${cachedMultiSeed.all_verified}.`,
+        cachedMultiSeed.all_verified,
+      );
+    } catch (err) {
+      setStatus(`Campaign failed: ${(err as Error).message}`, false);
     }
   });
 
