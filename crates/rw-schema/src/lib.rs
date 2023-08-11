@@ -10,9 +10,12 @@ pub mod error;
 pub mod event_log;
 pub mod evidence;
 pub mod flight;
+pub mod metrics_algebra;
 pub mod network_graph;
 pub mod query;
 pub mod report_tables;
+pub mod rules_profile;
+pub mod scenario_builder;
 pub mod time;
 pub mod validate;
 pub mod version;
@@ -43,9 +46,19 @@ pub use flight::{
     AircraftTail, CommittedSlotFreeze, FlightLeg, PassengerConnection, ProvenanceTag,
     RecoveryConstraints, TailRotationLink,
 };
+pub use metrics_algebra::{
+    compare_policy_scorecards, compute_plan_analytical_ledger, BankWaveRollupRow,
+    CarrierBreakdownRow, DelayDistributionStats, FairnessEquityVector, PlanAnalyticalLedger,
+    PolicyScorecardDelta, RunwayMixRollup, TerminalRollupRow,
+};
 pub use network_graph::{DependencyEdgeKind, HubDependencyEdge, HubDependencyGraph};
 pub use query::{FlightQueryFilter, ScenarioIndex, SliceSummary};
 pub use report_tables::{format_assignments_csv, format_policy_comparison_table};
+pub use rules_profile::{
+    build_rule_bundle, estimate_night_qc_budget_milli, ruleset_meets_safety_floor,
+    theoretical_hourly_throughput, OperationalRuleBundle, OperationalRulePreset,
+};
+pub use scenario_builder::{planned_runway_mode, FlightSpec, ScenarioBuilder};
 pub use time::{KnownAtBarrier, SimInstant, TimeWindow};
 pub use validate::{validate_plan_contract, validate_scenario_bundle};
 pub use version::{check_schema_version, ResourceBounds, ENGINE_VERSION, SCHEMA_VERSION};
