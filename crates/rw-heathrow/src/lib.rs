@@ -7,12 +7,15 @@ pub mod disruption_library;
 pub mod export_pack;
 pub mod fleet_specs;
 pub mod gate_conflict_zones;
+pub mod historical_reference;
 pub mod met_priors;
 pub mod profile;
 pub mod rotations;
+pub mod runway_exit_model;
 pub mod scenarios;
 pub mod seasonal_demands;
 pub mod sources;
+pub mod stand_assignment_priors;
 pub mod stand_topology;
 pub mod synthetic_schedules;
 pub mod terminal_gates;
@@ -37,11 +40,19 @@ pub use fleet_specs::{
     FLEET_PERFORMANCE_CATALOG,
 };
 pub use gate_conflict_zones::{pushback_zone_for, PushbackConflictZone, HEATHROW_PUSHBACK_ZONES};
+pub use historical_reference::{
+    lookup_annual_benchmark, regional_mix_totals, AnnualTrafficBenchmark, RegionalTrafficShare,
+    HEATHROW_ANNUAL_BENCHMARKS, HEATHROW_REGIONAL_MIX,
+};
 pub use met_priors::{
     dominant_flow_for_month, lookup_met_prior, MonthlyMetPrior, HEATHROW_MET_PRIORS,
 };
 pub use profile::{build_heathrow_profile, HeathrowProfileConfig};
 pub use rotations::build_tail_rotations;
+pub use runway_exit_model::{
+    estimate_ret_runway_occupancy, max_arrivals_under_surface, RapidExitTurnoff,
+    RunwayOccupancyEstimate, SurfaceBrakingCondition, HEATHROW_RAPID_EXITS,
+};
 pub use scenarios::{load_builtin_scenario, scenario_catalog, ScenarioCatalogEntry};
 pub use seasonal_demands::{
     annual_implied_atms_from_monthly_curve, caa_2025_deviation_pct, MonthlyDemandProfile,
@@ -50,6 +61,10 @@ pub use seasonal_demands::{
 pub use sources::{
     public_source_registry, HeathrowAggregatePriors, PublicSourceReference,
     HEATHROW_AGGREGATE_PRIORS,
+};
+pub use stand_assignment_priors::{
+    audit_terminal_stand_capacity, lookup_carrier_stand_affinity, rank_stands_for_flight,
+    wake_fits_stand, CarrierStandAffinity, StandCompatibilityMatch, CARRIER_STAND_AFFINITIES,
 };
 pub use stand_topology::{
     heathrow_taxi_topology, lookup_taxi_edge, CommunityNoiseCorridor, RunwayTerminalTaxiEdge,
