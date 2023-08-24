@@ -1,5 +1,7 @@
 pub mod acdm_tracker;
+pub mod baggage_transfer;
 pub mod checkpoint;
+pub mod crew_legality;
 pub mod diversion_model;
 pub mod engine;
 pub mod fairness;
@@ -9,9 +11,11 @@ pub mod holding_stacks;
 pub mod pax_tracker;
 pub mod recovery_journal;
 pub mod replay_engine;
+pub mod ret_braking_sim;
 pub mod runway_exec;
 pub mod sid_divergence;
 pub mod soak_runner;
+pub mod streaming_export;
 pub mod tail_tracker;
 pub mod taxi_network;
 pub mod turnaround_waves;
@@ -20,7 +24,15 @@ pub mod wave_telemetry;
 pub mod weather_engine;
 
 pub use acdm_tracker::{build_acdm_compliance_summary, AcdmComplianceSummary};
+pub use baggage_transfer::{
+    classify_baggage_corridor, estimate_bag_rescue_gain, evaluate_baggage_transfer_system,
+    BaggageConnectionOutcome, BaggageCorridor, BaggageSortationReport,
+};
 pub use checkpoint::{write_bytes_atomic, SafeTempDir, SimulationCheckpoint};
+pub use crew_legality::{
+    evaluate_crew_duty_legality, total_remaining_crew_headroom_hours, CrewLegalityCheck,
+    CrewLegalityReport, FtlLimitPolicy,
+};
 pub use diversion_model::{evaluate_stack_overflow_diversions, DiversionRecourseReport};
 pub use engine::{compute_metrics, simulate_directives, SlotDirective};
 pub use fairness::{evaluate_carrier_fairness, CarrierFairnessReport};
@@ -32,9 +44,18 @@ pub use holding_stacks::{evaluate_holding_stacks, HoldingStackReport, StackOccup
 pub use pax_tracker::evaluate_connections;
 pub use recovery_journal::{RehearsalJournal, RehearsalStep};
 pub use replay_engine::{sample_playback_timeline, PlaybackFrame};
+pub use ret_braking_sim::{
+    evaluate_ret_and_braking_profile, infer_surface_condition_from_events,
+    sweep_braking_conditions, BrakingSensitivityPoint, MovementRotAssessment,
+    RetBrakingSimulationReport,
+};
 pub use runway_exec::{RunwayExecutionTracker, RunwayLastOp};
 pub use sid_divergence::{evaluate_sid_divergence, SidDivergencePair, SidDivergenceReport};
 pub use soak_runner::{run_multiday_soak, MultiDaySoakReport};
+pub use streaming_export::{
+    export_streaming_replay_pack, write_assignments_ndjson_stream, write_playback_frames_csv,
+    ExportedReplayManifest,
+};
 pub use tail_tracker::{TailRotationTracker, TailState};
 pub use taxi_network::{evaluate_surface_taxi_network, SurfaceTaxiReport};
 pub use turnaround_waves::{compute_turnaround_critical_path, TurnaroundStageBreakdown};
