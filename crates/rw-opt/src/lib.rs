@@ -5,11 +5,15 @@ pub mod benders_cuts;
 pub mod column_gen;
 pub mod cost;
 pub mod counterfactual;
+pub mod crew_and_bag_recourse;
 pub mod deicing_scheduler;
+pub mod disruption_playbook;
 pub mod exact_window;
 pub mod fairness_allocator;
+pub mod lagrangian_dual_lb;
 pub mod master_allocator;
 pub mod pareto;
+pub mod progressive_hedging;
 pub mod recourse_tree;
 pub mod rolling_alns_hybrid;
 pub mod rolling_robust;
@@ -31,13 +35,28 @@ pub use counterfactual::{
     evaluate_plan_on_heldout_branch, run_matched_policy_suite, ComparisonSuiteResult,
     HeldoutEvaluationSummary, PolicyComparisonRow,
 };
+pub use crew_and_bag_recourse::{
+    evaluate_coupled_recourse, optimize_baggage_and_crew_aware_plan, recourse_cost_shares_pct,
+    CoupledRecourseEvaluation,
+};
 pub use deicing_scheduler::{
     schedule_deicing_pads_coupled, DeicingPadAllocation, DeicingSchedulePlan,
 };
+pub use disruption_playbook::{
+    synthesize_disruption_playbook, DisruptionPlaybookSuite, RecoveryPlaybookCard,
+};
 pub use exact_window::{solve_exact_small_window, ExactWindowResult};
 pub use fairness_allocator::{audit_recovery_equity, FairnessComplianceSummary};
+pub use lagrangian_dual_lb::{
+    audit_scenario_duality_gap, compute_certified_dual_lower_bound, DualSubgradientStep,
+    LagrangianDualReport,
+};
 pub use master_allocator::{solve_master_allocation, MasterAllocationPlan};
 pub use pareto::{explore_pareto_frontier, ParetoFrontierReport, ParetoPoint};
+pub use progressive_hedging::{
+    infer_earliest_divergence_time, run_progressive_hedging_solver, HedgingIterationTrace,
+    ProgressiveHedgingReport,
+};
 pub use recourse_tree::{evaluate_wasserstein_recourse_bound, WassersteinRecourseBound};
 pub use rolling_alns_hybrid::{run_hybrid_rolling_alns, HybridRecoveryResult};
 pub use rolling_robust::run_rolling_robust_policy;
