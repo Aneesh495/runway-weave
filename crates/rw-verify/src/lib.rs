@@ -1,12 +1,15 @@
 pub mod acdm_and_sid_check;
 pub mod adversarial_mutations;
 pub mod bundle_verify;
+pub mod crew_and_bag_audit;
 pub mod diff_audit;
 pub mod evidence_inspector;
 pub mod fairness_and_quota_audit;
 pub mod fuzz_harness;
 pub mod neg_controls;
 pub mod pax_and_causality;
+pub mod progressive_hedging_audit;
+pub mod regression_vectors;
 pub mod resource_check;
 pub mod runway_check;
 pub mod stand_and_respite_check;
@@ -18,6 +21,7 @@ pub use bundle_verify::{
     verify_evidence_bundle, verify_plan_against_scenario, PlanVerificationSummary,
     VerificationReport,
 };
+pub use crew_and_bag_audit::{audit_crew_and_baggage_invariants, IndependentCrewAndBagAudit};
 pub use diff_audit::{audit_policy_pair_diff, IndependentDiffAuditReport};
 pub use evidence_inspector::{inspect_bundle_deeply, verify_directory_manifest, DeepBundleInspection};
 pub use fairness_and_quota_audit::{audit_quota_and_lifeline_fairness, QuotaAndFairnessAudit};
@@ -26,6 +30,13 @@ pub use neg_controls::{
     run_semantic_negative_controls, NegativeControlCaseResult, NegativeControlSuiteReport,
 };
 pub use pax_and_causality::verify_connections_and_causality;
+pub use progressive_hedging_audit::{
+    verify_epoch_trace_hash_chain, verify_multi_branch_non_anticipativity,
+    MultiBranchNonAnticipativityAudit,
+};
+pub use regression_vectors::{
+    verify_bundle_regression_vectors, verify_deterministic_plan_pair, GoldenVectorCheckReport,
+};
 pub use resource_check::verify_resources_and_curfew;
 pub use runway_check::verify_runway_clearances;
 pub use stand_and_respite_check::{audit_stands_deicing_and_transitions, StandAndRespiteAudit};
