@@ -1,7 +1,13 @@
+pub mod advanced_routes;
 pub mod analytics_handlers;
 pub mod handlers;
 pub mod http;
 pub mod studio_routes;
+
+pub use advanced_routes::{
+    handle_braking_and_bags, handle_playbook_and_ledger, handle_printable_briefing,
+    handle_progressive_hedging_route, handle_rules_presets_and_history,
+};
 
 pub use analytics_handlers::{
     handle_ablation, handle_benchmarks, handle_fuzz_suite, handle_pareto,

@@ -1,3 +1,7 @@
+use crate::advanced_routes::{
+    handle_braking_and_bags, handle_playbook_and_ledger, handle_printable_briefing,
+    handle_progressive_hedging_route, handle_rules_presets_and_history,
+};
 use crate::analytics_handlers::{
     handle_ablation, handle_benchmarks, handle_fuzz_suite, handle_pareto,
     handle_playback_and_respite, handle_policy_diff, handle_sensitivity, handle_trace_codec,
@@ -107,6 +111,25 @@ fn dispatch_request(mut req: Request, web_dir: &Path) {
         },
         (Method::Post, "/api/studio/adversarial") => {
             send_result(req, handle_extended_adversarial())
+        }
+        (Method::Post, "/api/studio/playbook") => match read_body_bounded(&mut req) {
+            Ok(body) => send_result(req, handle_playbook_and_ledger(&body)),
+            Err(e) => send_error(req, e),
+        },
+        (Method::Post, "/api/studio/braking-and-bags") => match read_body_bounded(&mut req) {
+            Ok(body) => send_result(req, handle_braking_and_bags(&body)),
+            Err(e) => send_error(req, e),
+        },
+        (Method::Post, "/api/studio/progressive-hedging") => match read_body_bounded(&mut req) {
+            Ok(body) => send_result(req, handle_progressive_hedging_route(&body)),
+            Err(e) => send_error(req, e),
+        },
+        (Method::Get, "/api/studio/rules-presets") => {
+            send_result(req, handle_rules_presets_and_history())
+        }
+        (Method::Post, "/api/studio/briefing-html") => match read_body_bounded(&mut req) {
+            Ok(body) => send_result(req, handle_printable_briefing(&body)),
+            Err(e) => send_error(req, e),
         }
         (Method::Get, _) => serve_static(req, web_dir, path),
         _ => {
