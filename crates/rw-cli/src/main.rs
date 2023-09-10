@@ -1,4 +1,5 @@
 mod extra_cmds;
+mod ops_cmds;
 mod report_cmds;
 
 use rw_acceptance::{run_full_acceptance_campaign, run_portfolio_distinction_demo};
@@ -74,6 +75,11 @@ fn dispatch(args: &[String]) -> RwResult<()> {
         "adversarial" => report_cmds::cmd_adversarial(rest),
         "replay-e2e" => report_cmds::cmd_replay_e2e(rest),
         "studio-audit" => report_cmds::cmd_studio_audit(rest),
+        "depth-campaign" => ops_cmds::cmd_depth_campaign(rest),
+        "dual-gap" => ops_cmds::cmd_dual_gap(rest),
+        "playbook" => ops_cmds::cmd_playbook(rest),
+        "stream-export" => ops_cmds::cmd_stream_export(rest),
+        "html-briefing" => ops_cmds::cmd_html_briefing(rest),
         other => Err(RwError::validation(format!(
             "unknown subcommand '{}'; run with --help",
             other
@@ -114,6 +120,11 @@ fn print_usage() {
           adversarial [--out F]                   Run 9-case rehashed adversarial mutation suite\n  \
           replay-e2e [--scenario ID] [--out F]    Verify bit-exact E2E & RWTRC01 replay parity\n  \
           studio-audit [--scenario ID] [--out F]  Run full stacks/SID/ACDM/Benders/ledger audit\n  \
+          depth-campaign [--scenario ID] [--out F] Run coupled PH, dual LB, FTL, baggage, & vectors\n  \
+          dual-gap [--scenario ID] [--out F]      Compute certified Lagrangian dual optimality gap\n  \
+          playbook [--scenario ID] [--out F]      Synthesize 4 ranked disruption playbook postures\n  \
+          stream-export [--scenario ID] --out-dir Export RWTRC01 + NDJSON + playback CSV stream\n  \
+          html-briefing [--scenario ID] [--out F] Render standalone executive HTML/MD briefing\n  \
           serve [--host H] [--port P] [--web-dir D] Launch interactive Operations Studio server",
         ENGINE_VERSION, SCHEMA_VERSION
     );
