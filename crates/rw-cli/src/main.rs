@@ -1,3 +1,4 @@
+mod diag_cmds;
 mod extra_cmds;
 mod ops_cmds;
 mod report_cmds;
@@ -80,6 +81,10 @@ fn dispatch(args: &[String]) -> RwResult<()> {
         "playbook" => ops_cmds::cmd_playbook(rest),
         "stream-export" => ops_cmds::cmd_stream_export(rest),
         "html-briefing" => ops_cmds::cmd_html_briefing(rest),
+        "conflict-graph" => diag_cmds::cmd_conflict_graph(rest),
+        "emissions" => diag_cmds::cmd_emissions(rest),
+        "turnaround-compress" => diag_cmds::cmd_turnaround_compress(rest),
+        "reliability-ledger" => diag_cmds::cmd_reliability_ledger(rest),
         other => Err(RwError::validation(format!(
             "unknown subcommand '{}'; run with --help",
             other
@@ -125,6 +130,10 @@ fn print_usage() {
           playbook [--scenario ID] [--out F]      Synthesize 4 ranked disruption playbook postures\n  \
           stream-export [--scenario ID] --out-dir Export RWTRC01 + NDJSON + playback CSV stream\n  \
           html-briefing [--scenario ID] [--out F] Render standalone executive HTML/MD briefing\n  \
+          conflict-graph [--scenario ID] [--out F] Inspect tight wake pairs and slot swaps\n  \
+          emissions [--scenario ID] [--out F]     Compute ICAO LTO fuel, CO2, NOx, & noise corridors\n  \
+          turnaround-compress [--scenario ID]     Rank fast-turnaround ground handling ROI\n  \
+          reliability-ledger [--out F]            Run cross-scenario safety, dual gap, & CAA audit\n  \
           serve [--host H] [--port P] [--web-dir D] Launch interactive Operations Studio server",
         ENGINE_VERSION, SCHEMA_VERSION
     );

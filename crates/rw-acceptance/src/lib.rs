@@ -8,6 +8,7 @@ pub mod gates;
 pub mod operational_depth_campaign;
 pub mod portfolio_demo;
 pub mod printable_briefing;
+pub mod reliability_ledger;
 pub mod winter_ops_campaign;
 
 pub use ablation::{run_ablation_study, AblationStudyReport, AblationVariantResult};
@@ -23,6 +24,10 @@ pub use operational_depth_campaign::{run_operational_depth_campaign, Operational
 pub use portfolio_demo::{run_portfolio_distinction_demo, PortfolioDemoReport};
 pub use printable_briefing::{
     render_executive_markdown_briefing, render_printable_html_briefing,
+};
+pub use reliability_ledger::{
+    run_cross_scenario_reliability_ledger, CrossScenarioReliabilityLedger,
+    ScenarioReliabilityEntry,
 };
 pub use winter_ops_campaign::{
     run_winter_ops_campaign, WinterOpsCampaignReport, WinterPadSensitivityPoint,

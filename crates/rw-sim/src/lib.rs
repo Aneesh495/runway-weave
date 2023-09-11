@@ -3,6 +3,7 @@ pub mod baggage_transfer;
 pub mod checkpoint;
 pub mod crew_legality;
 pub mod diversion_model;
+pub mod emission_dispersion;
 pub mod engine;
 pub mod fairness;
 pub mod fuel_emissions;
@@ -14,6 +15,7 @@ pub mod replay_engine;
 pub mod ret_braking_sim;
 pub mod runway_exec;
 pub mod sid_divergence;
+pub mod slot_conflict_graph;
 pub mod soak_runner;
 pub mod streaming_export;
 pub mod tail_tracker;
@@ -34,6 +36,10 @@ pub use crew_legality::{
     CrewLegalityReport, FtlLimitPolicy,
 };
 pub use diversion_model::{evaluate_stack_overflow_diversions, DiversionRecourseReport};
+pub use emission_dispersion::{
+    compute_emission_and_noise_dispersion, CorridorNoiseExposure, EmissionDispersionReport,
+    WakeEmissionBandSummary,
+};
 pub use engine::{compute_metrics, simulate_directives, SlotDirective};
 pub use fairness::{evaluate_carrier_fairness, CarrierFairnessReport};
 pub use fuel_emissions::{
@@ -51,6 +57,10 @@ pub use ret_braking_sim::{
 };
 pub use runway_exec::{RunwayExecutionTracker, RunwayLastOp};
 pub use sid_divergence::{evaluate_sid_divergence, SidDivergencePair, SidDivergenceReport};
+pub use slot_conflict_graph::{
+    analyze_slot_conflict_graph, count_heavy_wake_sandwiches, RunwayConflictEdge,
+    SlotConflictGraphReport, WakeBottleneckHotspot,
+};
 pub use soak_runner::{run_multiday_soak, MultiDaySoakReport};
 pub use streaming_export::{
     export_streaming_replay_pack, write_assignments_ndjson_stream, write_playback_frames_csv,

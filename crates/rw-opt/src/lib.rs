@@ -1,4 +1,5 @@
 pub mod alns;
+pub mod bank_resilience_opt;
 pub mod bank_synchronizer;
 pub mod baselines;
 pub mod benders_cuts;
@@ -21,8 +22,12 @@ pub mod runway_dp;
 pub mod sensitivity;
 pub mod slot_scheduler;
 pub mod swap_optimizer;
+pub mod turnaround_compression;
 
 pub use alns::{refine_with_alns, AlnsSearchStats};
+pub use bank_resilience_opt::{
+    optimize_bank_resilience_buffers, BankResilienceReport, BankShockBufferStat,
+};
 pub use bank_synchronizer::{analyze_bank_synchronization, BankSyncReport, BankWaveSyncStatus};
 pub use baselines::{
     run_deterministic_match_policy, run_fcfs_policy, run_nominal_policy, run_optimistic_policy,
@@ -66,3 +71,6 @@ pub use sensitivity::{
 };
 pub use slot_scheduler::build_local_slot_directives;
 pub use swap_optimizer::{propose_beneficial_tail_swaps, TailSwapPlanReport, TailSwapProposal};
+pub use turnaround_compression::{
+    evaluate_turnaround_compression, TurnaroundCompressionOpportunity, TurnaroundCompressionReport,
+};

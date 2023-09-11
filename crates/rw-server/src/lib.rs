@@ -1,5 +1,6 @@
 pub mod advanced_routes;
 pub mod analytics_handlers;
+pub mod diagnostic_routes;
 pub mod handlers;
 pub mod http;
 pub mod studio_routes;
@@ -7,6 +8,10 @@ pub mod studio_routes;
 pub use advanced_routes::{
     handle_braking_and_bags, handle_playbook_and_ledger, handle_printable_briefing,
     handle_progressive_hedging_route, handle_rules_presets_and_history,
+};
+pub use diagnostic_routes::{
+    handle_bank_resilience_and_turnaround, handle_conflict_graph_and_emissions,
+    handle_reliability_ledger,
 };
 
 pub use analytics_handlers::{

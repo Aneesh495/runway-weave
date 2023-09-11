@@ -6,6 +6,10 @@ use crate::analytics_handlers::{
     handle_ablation, handle_benchmarks, handle_fuzz_suite, handle_pareto,
     handle_playback_and_respite, handle_policy_diff, handle_sensitivity, handle_trace_codec,
 };
+use crate::diagnostic_routes::{
+    handle_bank_resilience_and_turnaround, handle_conflict_graph_and_emissions,
+    handle_reliability_ledger,
+};
 use crate::handlers::{
     handle_acceptance, handle_author_validate, handle_compare, handle_get_scenario,
     handle_health, handle_inject_disruption, handle_list_scenarios, handle_neg_controls,
@@ -130,6 +134,17 @@ fn dispatch_request(mut req: Request, web_dir: &Path) {
         (Method::Post, "/api/studio/briefing-html") => match read_body_bounded(&mut req) {
             Ok(body) => send_result(req, handle_printable_briefing(&body)),
             Err(e) => send_error(req, e),
+        }
+        (Method::Post, "/api/studio/conflict-emissions") => match read_body_bounded(&mut req) {
+            Ok(body) => send_result(req, handle_conflict_graph_and_emissions(&body)),
+            Err(e) => send_error(req, e),
+        }
+        (Method::Post, "/api/studio/resilience-turnaround") => match read_body_bounded(&mut req) {
+            Ok(body) => send_result(req, handle_bank_resilience_and_turnaround(&body)),
+            Err(e) => send_error(req, e),
+        }
+        (Method::Get, "/api/studio/reliability-ledger") => {
+            send_result(req, handle_reliability_ledger())
         }
         (Method::Get, _) => serve_static(req, web_dir, path),
         _ => {
