@@ -183,3 +183,67 @@ export async function fetchMultiSeedCampaign(scenarioId: string): Promise<unknow
 export async function fetchWinterCampaign(): Promise<unknown> {
   return fetchJson("/api/studio/winter", { method: "POST" });
 }
+
+export async function fetchPlaybookAndLedger(scenarioId: string): Promise<unknown> {
+  return fetchJson("/api/studio/playbook", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ scenario_id: scenarioId }),
+  });
+}
+
+export async function fetchBrakingAndBags(
+  scenarioId: string,
+  surface = "wet_good_to_medium",
+  holdCapSecs = 480,
+): Promise<unknown> {
+  return fetchJson("/api/studio/braking-and-bags", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      scenario_id: scenarioId,
+      surface,
+      hold_cap_secs: holdCapSecs,
+    }),
+  });
+}
+
+export async function fetchProgressiveHedging(scenarioId: string): Promise<unknown> {
+  return fetchJson("/api/studio/progressive-hedging", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ scenario_id: scenarioId }),
+  });
+}
+
+export async function fetchRulesPresetsAndHistory(): Promise<unknown> {
+  return fetchJson("/api/studio/rules-presets");
+}
+
+export async function fetchPrintableBriefing(scenarioId: string): Promise<unknown> {
+  return fetchJson("/api/studio/briefing-html", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ scenario_id: scenarioId }),
+  });
+}
+
+export async function fetchConflictAndEmissions(scenarioId: string): Promise<unknown> {
+  return fetchJson("/api/studio/conflict-emissions", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ scenario_id: scenarioId }),
+  });
+}
+
+export async function fetchResilienceAndTurnaround(scenarioId: string): Promise<unknown> {
+  return fetchJson("/api/studio/resilience-turnaround", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ scenario_id: scenarioId, max_teams: 12 }),
+  });
+}
+
+export async function fetchReliabilityLedger(): Promise<unknown> {
+  return fetchJson("/api/studio/reliability-ledger");
+}

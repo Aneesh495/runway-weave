@@ -1,10 +1,18 @@
 import {
   compareAllPolicies,
   fetchAblationStudy,
+  fetchBrakingAndBags,
+  fetchConflictAndEmissions,
   fetchFullStudioAnalytics,
   fetchMultiSeedCampaign,
   fetchPlaybackAndRespite,
+  fetchPlaybookAndLedger,
   fetchPolicyDiff,
+  fetchPrintableBriefing,
+  fetchProgressiveHedging,
+  fetchReliabilityLedger,
+  fetchResilienceAndTurnaround,
+  fetchRulesPresetsAndHistory,
   fetchWinterCampaign,
   getHealth,
   injectDisruption,
@@ -13,10 +21,27 @@ import {
   runPolicy,
   runPortfolioDemo,
 } from "../api.js";
+import {
+  renderAirfieldTacticalMap,
+  type ConflictGraphPayload,
+} from "../render/airfield_map_canvas.js";
 import { renderAirportSchematic } from "../render/airport_canvas.js";
 import { renderBendersConvergenceChart, type EpochTraceLike } from "../render/benders_convergence.js";
+import {
+  renderDelayCdfAndEquityCanvas,
+  type AnalyticalLedgerLike,
+} from "../render/delay_cdf_chart.js";
 import { renderNoiseRespiteMap } from "../render/noise_respite_map.js";
+import {
+  renderProgressiveHedgingView,
+  type ProgressiveHedgingPayload,
+} from "../render/progressive_hedging_view.js";
 import { renderQueueCharts } from "../render/queue_charts.js";
+import {
+  renderRetAndBrakingCanvas,
+  type BrakingSensitivityPointPayload,
+  type RetBrakingSimulationPayload,
+} from "../render/ret_and_braking_chart.js";
 import {
   renderHoldingStacksAndSid,
   type HoldingStackItem,
@@ -26,6 +51,7 @@ import { renderTailRotationGantt } from "../render/tail_gantt.js";
 import { renderTerminalApronMatrix } from "../render/terminal_apron_canvas.js";
 import { renderGanttTimeline } from "../render/timeline_gantt.js";
 import { verifyPlanInBrowser } from "../sim/browser_verifier.js";
+import { runClientGoldenSelfTest } from "../sim/golden_self_test.js";
 import { formatSimTime, studioState } from "../state.js";
 import type { PolicyKind } from "../types.js";
 import { renderAblationAndSensitivity, type AblationPayload } from "./ablation_panel.js";
@@ -40,12 +66,32 @@ import {
   type WinterCampaignPayload,
 } from "./campaign_explorer.js";
 import { renderComparePanel, renderPortfolioCard } from "./compare_panel.js";
+import { renderCrewAndBaggagePanel, type BrakingAndBagsPayload } from "./crew_baggage_panel.js";
+import {
+  renderDataSourcesAndRulesPanel,
+  type RulesPresetsAndHistoryPayload,
+} from "./data_sources_modal.js";
 import { renderPolicyDiffInspector, type PolicyDiffPayload } from "./diff_inspector.js";
+import {
+  renderEmissionsAndNoisePanel,
+  type EmissionsAndCorridorPayload,
+} from "./emissions_noise_panel.js";
 import { installKeyboardShortcuts } from "./help_shortcuts.js";
 import { renderEventLog, renderKpiStrip, renderOpsBoard } from "./ops_board.js";
 import { renderPaxAndTailPanels } from "./pax_tail_inspector.js";
+import {
+  renderPlaybookAndDualPanel,
+  type PlaybookAndLedgerPayload,
+  type ResilienceAndTurnaroundPayload,
+} from "./playbook_drawer.js";
 import { renderRuleTraceInspector } from "./rule_trace_drawer.js";
 import { setupScenarioAuthoring } from "./scenario_author.js";
+import { mountScenarioAuthorWizard } from "./scenario_author_wizard.js";
+import {
+  renderTelemetryAndBriefingPanel,
+  type CrossScenarioReliabilityPayload,
+  type PrintableBriefingPayload,
+} from "./telemetry_export_modal.js";
 import { downloadAuditBundle, renderVerifierPanel } from "./verifier_panel.js";
 
 function byId<T extends HTMLElement>(id: string): T {
@@ -182,6 +228,25 @@ function redrawCanvases(): void {
   );
   const traces = (studioState.plan as unknown as { epoch_traces?: EpochTraceLike[] }).epoch_traces ?? [];
   renderBendersConvergenceChart(byId<HTMLCanvasElement>("benders-canvas"), traces);
+  renderAirfieldTacticalMap(
+    byId<HTMLCanvasElement>("airfield-tactical-canvas"),
+    studioState.scenario,
+    studioState.plan,
+    studioState.playbackTime,
+    cachedConflicts?.conflict_graph ?? null,
+  );
+  renderDelayCdfAndEquityCanvas(
+    byId<HTMLCanvasElement>("delay-cdf-canvas"),
+    studioState.scenario,
+    studioState.plan,
+    (cachedPlaybook?.analytical_ledger as AnalyticalLedgerLike | undefined) ?? null,
+  );
+  renderProgressiveHedgingView(byId<HTMLCanvasElement>("hedging-canvas"), cachedHedging);
+  renderRetAndBrakingCanvas(
+    byId<HTMLCanvasElement>("ret-braking-canvas"),
+    (cachedBraking?.ret_profile as RetBrakingSimulationPayload | undefined) ?? null,
+    cachedBraking?.braking_sweep ?? [],
+  );
 }
 
 let cachedDiff: PolicyDiffPayload | null = null;
@@ -194,6 +259,53 @@ let cachedDeep: {
 } | null = null;
 let cachedMultiSeed: MultiSeedPayload | null = null;
 let cachedWinter: WinterCampaignPayload | null = null;
+let cachedPlaybook: PlaybookAndLedgerPayload | null = null;
+let cachedResilience: ResilienceAndTurnaroundPayload | null = null;
+let cachedBraking: (BrakingAndBagsPayload & {
+  ret_profile: RetBrakingSimulationPayload;
+  braking_sweep: BrakingSensitivityPointPayload[];
+}) | null = null;
+let cachedHedging: ProgressiveHedgingPayload | null = null;
+let cachedRulesHistory: RulesPresetsAndHistoryPayload | null = null;
+let cachedHealthSources: Array<{ source_id: string; title: string; url: string }> = [];
+let cachedConflicts: {
+  conflict_graph: ConflictGraphPayload;
+  emissions: EmissionsAndCorridorPayload;
+} | null = null;
+let cachedBriefing: PrintableBriefingPayload | null = null;
+let cachedReliability: CrossScenarioReliabilityPayload | null = null;
+
+function renderClientSelfTestPanel(): void {
+  const wrap = byId("client-selftest-wrap");
+  if (!studioState.scenario || !studioState.plan) {
+    wrap.innerHTML = `<p class="muted">No plan loaded yet.</p>`;
+    return;
+  }
+  const rep = runClientGoldenSelfTest(studioState.scenario, studioState.plan);
+  const rows = rep.checks_summary
+    .map(
+      (chk) => `
+      <tr>
+        <td><strong>${chk.name}</strong></td>
+        <td><span class="pill ${chk.status === "PASS" ? "pill-ok" : "pill-fail"}">${chk.status}</span></td>
+        <td>${chk.count_checked}</td>
+        <td>${chk.detail}</td>
+      </tr>`,
+    )
+    .join("");
+  wrap.innerHTML = `
+    <div class="kpi-mini-row">
+      <div><span class="k">Browser Golden Verdict</span><strong class="${rep.passed ? "pos" : "neg"}">${rep.passed ? "PASS (0 VIOLATIONS)" : `${rep.hard_violations} HARD VIOLATIONS`}</strong></div>
+      <div><span class="k">Flights Audited</span><strong>${rep.flights_checked}</strong></div>
+      <div><span class="k">Connections Audited</span><strong>${rep.connections_checked}</strong></div>
+      <div><span class="k">Rotations Audited</span><strong>${rep.rotations_checked}</strong></div>
+    </div>
+    <table>
+      <thead><tr><th>Invariant Rule</th><th>Status</th><th>Elements Checked</th><th>Evidence</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>
+  `;
+}
 
 function renderAll(): void {
   const sc = studioState.scenario;
@@ -242,6 +354,12 @@ function renderAll(): void {
     ver,
     studioState.negControls,
   );
+  renderClientSelfTestPanel();
+  renderEmissionsAndNoisePanel(byId("emissions-noise-wrap"), cachedConflicts?.emissions ?? null);
+  renderPlaybookAndDualPanel(byId("playbook-dual-wrap"), cachedPlaybook, cachedResilience);
+  renderCrewAndBaggagePanel(byId("crew-baggage-wrap"), cachedBraking);
+  renderDataSourcesAndRulesPanel(byId("data-sources-wrap"), cachedRulesHistory, cachedHealthSources);
+  renderTelemetryAndBriefingPanel(byId("telemetry-briefing-wrap"), cachedBriefing, cachedReliability);
 }
 
 async function runActivePlan(): Promise<void> {
@@ -285,6 +403,26 @@ async function init(): Promise<void> {
   setupScenarioAuthoring(renderAll);
 
   const [health, scenarios] = await Promise.all([getHealth(), listScenarios()]);
+  cachedHealthSources = health.sources;
+  mountScenarioAuthorWizard(
+    byId("scenario-wizard-wrap"),
+    () => studioState.scenario,
+    {
+      onApplyToEditor: (bundle) => {
+        byId<HTMLTextAreaElement>("scenario-editor").value = JSON.stringify(bundle, null, 2);
+      },
+      onRunRehearsal: async (bundle) => {
+        setStatus(`Rehearsing wizard scenario ${bundle.scenario_id}...`);
+        const res = await runPolicy(null, studioState.policy, bundle);
+        studioState.scenario = res.scenario;
+        studioState.plan = res.plan;
+        studioState.verification = res.verification;
+        renderAll();
+        document.querySelector<HTMLButtonElement>('[data-tab="operations"]')?.click();
+        setStatus(`Wizard scenario rehearsed cleanly (${res.plan.metrics.connections_saved_pax} pax saved).`, res.verification.passed);
+      },
+    },
+  );
   const scSelect = byId<HTMLSelectElement>("scenario-select");
   scSelect.innerHTML = scenarios
     .map((s) => `<option value="${s.id}">${s.id}: ${s.title}</option>`)
@@ -430,6 +568,109 @@ async function init(): Promise<void> {
       );
     } catch (err) {
       setStatus(`Campaign failed: ${(err as Error).message}`, false);
+    }
+  });
+
+  byId("btn-load-conflicts").addEventListener("click", async () => {
+    setStatus(`Inspecting slot conflict graph & ICAO LTO emissions for ${studioState.scenarioId}...`);
+    try {
+      cachedConflicts = (await fetchConflictAndEmissions(studioState.scenarioId)) as typeof cachedConflicts;
+      renderAll();
+      setStatus(
+        `Conflicts & emissions loaded: ${cachedConflicts?.conflict_graph.zero_slack_critical_edges} zero-slack edges, ${cachedConflicts?.emissions.total_co2_tonnes.toFixed(1)}t CO2.`,
+        studioState.verification?.passed,
+      );
+    } catch (err) {
+      setStatus(`Conflict & emissions fetch failed: ${(err as Error).message}`, false);
+    }
+  });
+
+  byId("btn-run-hedging").addEventListener("click", async () => {
+    setStatus(`Solving Progressive Hedging consensus tree for ${studioState.scenarioId}...`);
+    try {
+      cachedHedging = (await fetchProgressiveHedging(studioState.scenarioId)) as ProgressiveHedgingPayload;
+      renderAll();
+      setStatus(
+        `Progressive Hedging verified: drift=${cachedHedging.independent_non_anticipativity_audit.max_slot_drift_secs}s across ${cachedHedging.hedging.branch_count} branches.`,
+        cachedHedging.independent_non_anticipativity_audit.passed,
+      );
+    } catch (err) {
+      setStatus(`Progressive Hedging failed: ${(err as Error).message}`, false);
+    }
+  });
+
+  byId("btn-run-playbook").addEventListener("click", async () => {
+    setStatus(`Synthesizing recovery playbook, certified dual LB & turnaround ROI...`);
+    try {
+      const [pb, res] = await Promise.all([
+        fetchPlaybookAndLedger(studioState.scenarioId),
+        fetchResilienceAndTurnaround(studioState.scenarioId),
+      ]);
+      cachedPlaybook = pb as PlaybookAndLedgerPayload;
+      cachedResilience = res as ResilienceAndTurnaroundPayload;
+      renderAll();
+      setStatus(
+        `Playbook & Dual Gap loaded: gap=${cachedPlaybook.dual_bound.duality_gap_pct.toFixed(2)}%, recoverable ground delay=${cachedResilience.turnaround_compression.total_recoverable_delay_mins.toFixed(1)}m.`,
+        studioState.verification?.passed,
+      );
+    } catch (err) {
+      setStatus(`Playbook evaluation failed: ${(err as Error).message}`, false);
+    }
+  });
+
+  byId("btn-audit-braking-bags").addEventListener("click", async () => {
+    const surf = byId<HTMLSelectElement>("braking-surface-select").value;
+    setStatus(`Auditing RET braking (${surf}), baggage sortation tunnels & crew FTL...`);
+    try {
+      cachedBraking = (await fetchBrakingAndBags(studioState.scenarioId, surf, 480)) as NonNullable<typeof cachedBraking>;
+      renderAll();
+      setStatus(
+        `RET & Baggage Audit complete: on-time bag rate=${cachedBraking.recourse_after_holds.baggage_report.on_time_bag_rate_pct.toFixed(1)}%, FTL breaches=${cachedBraking.recourse_after_holds.ftl_breach_count}.`,
+        cachedBraking.independent_audit.passed,
+      );
+    } catch (err) {
+      setStatus(`Braking & Baggage audit failed: ${(err as Error).message}`, false);
+    }
+  });
+
+  byId("btn-load-sources").addEventListener("click", async () => {
+    setStatus("Loading operational ruleset presets & UK CAA 2019-2025 tables...");
+    try {
+      cachedRulesHistory = (await fetchRulesPresetsAndHistory()) as RulesPresetsAndHistoryPayload;
+      renderAll();
+      setStatus("Operational rulesets & CAA benchmarks refreshed.", studioState.verification?.passed);
+    } catch (err) {
+      setStatus(`Rules load failed: ${(err as Error).message}`, false);
+    }
+  });
+
+  byId("btn-run-client-selftest").addEventListener("click", () => {
+    renderClientSelfTestPanel();
+    if (studioState.scenario && studioState.plan) {
+      const rep = runClientGoldenSelfTest(studioState.scenario, studioState.plan);
+      setStatus(
+        `Browser Golden Self-Test: ${rep.flights_checked} flights, ${rep.rotations_checked} rotations, hard_violations=${rep.hard_violations}.`,
+        rep.passed,
+      );
+    }
+  });
+
+  byId("btn-gen-briefing").addEventListener("click", async () => {
+    setStatus(`Generating printable executive briefing & cross-scenario reliability matrix...`);
+    try {
+      const [br, rel] = await Promise.all([
+        fetchPrintableBriefing(studioState.scenarioId),
+        fetchReliabilityLedger(),
+      ]);
+      cachedBriefing = br as PrintableBriefingPayload;
+      cachedReliability = rel as CrossScenarioReliabilityPayload;
+      renderAll();
+      setStatus(
+        `Briefing ready & ${cachedReliability.scenarios_audited} scenarios audited cleanly.`,
+        cachedReliability.all_matrix_safety_passed && cachedBriefing.all_invariants_passed,
+      );
+    } catch (err) {
+      setStatus(`Briefing generation failed: ${(err as Error).message}`, false);
     }
   });
 

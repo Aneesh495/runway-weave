@@ -44,6 +44,7 @@
       <button class="tab-btn active" data-tab="operations">Operations &amp; Playback</button>
       <button class="tab-btn" data-tab="compare">Counterfactual &amp; Portfolio</button>
       <button class="tab-btn" data-tab="pax-tails">Passenger Banks &amp; Tails</button>
+      <button class="tab-btn" data-tab="playbook-ops">Playbook, Bags &amp; Rules</button>
       <button class="tab-btn" data-tab="verifier">Independent Verifier &amp; Audit</button>
       <button class="tab-btn" data-tab="authoring">Scenario Authoring</button>
     </nav>
@@ -134,6 +135,29 @@
             <canvas id="apron-canvas" width="680" height="240"></canvas>
           </div>
         </div>
+
+        <div class="ops-grid">
+          <div class="card">
+            <div class="card-header">
+              <h2>Airfield Tactical Apron &amp; Conflict Surface</h2>
+              <button id="btn-load-conflicts" class="btn btn-primary">Inspect Wake Conflicts &amp; CO2</button>
+            </div>
+            <canvas id="airfield-tactical-canvas" width="680" height="250"></canvas>
+          </div>
+          <div class="card">
+            <div class="card-header">
+              <h2>Realized Delay CDF &amp; Carrier Fairness Lorenz</h2>
+            </div>
+            <canvas id="delay-cdf-canvas" width="680" height="250"></canvas>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2>ICAO LTO Emissions, NOx &amp; Community Noise Corridors</h2>
+          </div>
+          <div id="emissions-noise-wrap"></div>
+        </div>
       </section>
 
       <section id="tab-compare" class="tab-panel">
@@ -157,6 +181,13 @@
             <h2>Rolling-Horizon Master LB vs Incumbent UB Convergence</h2>
           </div>
           <canvas id="benders-canvas" width="1280" height="220"></canvas>
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <h2>Progressive Hedging Scenario-Tree Convergence &amp; Non-Anticipativity</h2>
+            <button id="btn-run-hedging" class="btn btn-primary">Run Progressive Hedging</button>
+          </div>
+          <canvas id="hedging-canvas" width="1280" height="230"></canvas>
         </div>
         <div class="card">
           <div class="card-header">
@@ -218,7 +249,57 @@
         </div>
       </section>
 
+      <section id="tab-playbook-ops" class="tab-panel">
+        <div class="card">
+          <div class="card-header">
+            <h2>Tactical Disruption Playbook, Dual Lower Bound &amp; Turnaround ROI</h2>
+            <button id="btn-run-playbook" class="btn btn-primary">Run Playbook &amp; Dual Bound</button>
+          </div>
+          <div id="playbook-dual-wrap"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2>RET Geometry, Surface Braking Curve &amp; Baggage / Crew FTL Audit</h2>
+            <div>
+              <select id="braking-surface-select" aria-label="Surface Condition">
+                <option value="dry_good">Dry (Good)</option>
+                <option value="wet_good_to_medium" selected>Wet (Good-Med)</option>
+                <option value="standing_water_slush">Slush</option>
+                <option value="compacted_snow_medium_to_poor">Snow (Med-Poor)</option>
+                <option value="degraded_icy_poor">Icy (Poor)</option>
+              </select>
+              <button id="btn-audit-braking-bags" class="btn btn-warn">Audit RET, Baggage &amp; Crew FTL</button>
+            </div>
+          </div>
+          <canvas id="ret-braking-canvas" width="1280" height="260"></canvas>
+          <div id="crew-baggage-wrap"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2>Operational Ruleset Presets, UK CAA 2019-2025 Tables &amp; Data Provenance</h2>
+            <button id="btn-load-sources" class="btn btn-accent">Refresh Rules &amp; Public Priors</button>
+          </div>
+          <div id="data-sources-wrap"></div>
+        </div>
+      </section>
+
       <section id="tab-verifier" class="tab-panel">
+        <div class="card">
+          <div class="card-header">
+            <h2>Browser Independent Golden-Invariant Self-Test (Zero Server Trust)</h2>
+            <button id="btn-run-client-selftest" class="btn btn-primary">Re-Run Client Invariant Audit</button>
+          </div>
+          <div id="client-selftest-wrap"></div>
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <h2>Printable Operational Briefing &amp; Cross-Scenario Reliability Ledger</h2>
+            <button id="btn-gen-briefing" class="btn btn-accent">Generate Briefing &amp; Reliability Matrix</button>
+          </div>
+          <div id="telemetry-briefing-wrap"></div>
+        </div>
         <div class="ops-grid">
           <div class="card">
             <div class="card-header">
@@ -238,6 +319,12 @@
       </section>
 
       <section id="tab-authoring" class="tab-panel">
+        <div class="card">
+          <div class="card-header">
+            <h2>Visual Scenario &amp; Closure Composer Wizard</h2>
+          </div>
+          <div id="scenario-wizard-wrap"></div>
+        </div>
         <div class="card">
           <div class="card-header">
             <h2>Scenario Authoring &amp; Schema Pre-Mutation Validator</h2>
