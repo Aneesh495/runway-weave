@@ -1,4 +1,5 @@
 pub mod airspace_fixes;
+pub mod airline_slot_registry;
 pub mod authoring;
 pub mod calendar;
 pub mod carrier_alliances;
@@ -23,6 +24,10 @@ pub mod terminal_gates;
 pub use airspace_fixes::{
     assign_holding_stack, assign_sid_route, sid_adjusted_departure_separation_secs,
     HoldingStackId, HoldingStackSpec, SidRouteGroup, HEATHROW_HOLDING_STACKS,
+};
+pub use airline_slot_registry::{
+    evaluate_slot_pool_compliance, major_carrier_slot_coverage_bps, AirlineSlotPool,
+    CarrierSlotComplianceRow, SlotSeriesProtectionReport, HEATHROW_SLOT_POOLS,
 };
 pub use authoring::{
     load_scenario_from_path, parse_and_validate_scenario_json, save_scenario_atomic,

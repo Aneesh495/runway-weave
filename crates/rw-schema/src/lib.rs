@@ -13,6 +13,7 @@ pub mod flight;
 pub mod metrics_algebra;
 pub mod network_graph;
 pub mod query;
+pub mod rehearsal_snapshots;
 pub mod report_tables;
 pub mod rules_profile;
 pub mod scenario_builder;
@@ -53,6 +54,9 @@ pub use metrics_algebra::{
 };
 pub use network_graph::{DependencyEdgeKind, HubDependencyEdge, HubDependencyGraph};
 pub use query::{FlightQueryFilter, ScenarioIndex, SliceSummary};
+pub use rehearsal_snapshots::{
+    BookmarkComparisonDigest, RehearsalBookmark, RehearsalSnapshotLedger,
+};
 pub use report_tables::{format_assignments_csv, format_policy_comparison_table};
 pub use rules_profile::{
     build_rule_bundle, estimate_night_qc_budget_milli, ruleset_meets_safety_floor,
