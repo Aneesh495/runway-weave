@@ -13,6 +13,7 @@ pub mod progressive_hedging_audit;
 pub mod regression_vectors;
 pub mod resource_check;
 pub mod runway_check;
+pub mod stand_alley_audit;
 pub mod stand_and_respite_check;
 pub mod wave_invariants;
 
@@ -43,5 +44,6 @@ pub use regression_vectors::{
 };
 pub use resource_check::verify_resources_and_curfew;
 pub use runway_check::verify_runway_clearances;
+pub use stand_alley_audit::{audit_stand_compatibility_and_slots, StandAndSlotAuditReport};
 pub use stand_and_respite_check::{audit_stands_deicing_and_transitions, StandAndRespiteAudit};
 pub use wave_invariants::{audit_wave_capacity_and_epoch_monotonicity, WaveInvariantAudit};

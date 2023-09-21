@@ -7,6 +7,7 @@ pub mod emission_dispersion;
 pub mod engine;
 pub mod fairness;
 pub mod fuel_emissions;
+pub mod gate_conflict_sim;
 pub mod ground_ops;
 pub mod holding_stacks;
 pub mod pax_tracker;
@@ -44,6 +45,10 @@ pub use engine::{compute_metrics, simulate_directives, SlotDirective};
 pub use fairness::{evaluate_carrier_fairness, CarrierFairnessReport};
 pub use fuel_emissions::{
     evaluate_environmental_and_respite, CorridorExposureSummary, EnvironmentalRespiteReport,
+};
+pub use gate_conflict_sim::{
+    max_terminal_pushback_pressure, simulate_gate_alley_conflicts, AlleyContentionSummary,
+    GateConflictSimReport,
 };
 pub use ground_ops::{GroundOpsTracker, ResourceOccupancy};
 pub use holding_stacks::{evaluate_holding_stacks, HoldingStackReport, StackOccupancySummary};

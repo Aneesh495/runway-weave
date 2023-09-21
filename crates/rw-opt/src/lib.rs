@@ -3,6 +3,7 @@ pub mod bank_resilience_opt;
 pub mod bank_synchronizer;
 pub mod baselines;
 pub mod benders_cuts;
+pub mod branch_scenario_gen;
 pub mod column_gen;
 pub mod cost;
 pub mod counterfactual;
@@ -15,6 +16,7 @@ pub mod lagrangian_dual_lb;
 pub mod master_allocator;
 pub mod pareto;
 pub mod progressive_hedging;
+pub mod pushback_tug_scheduler;
 pub mod recourse_tree;
 pub mod rolling_alns_hybrid;
 pub mod rolling_robust;
@@ -34,6 +36,9 @@ pub use baselines::{
     run_punctuality_only_policy,
 };
 pub use benders_cuts::{extract_benders_cuts, BendersCut, BendersCutKind, BendersCutReport};
+pub use branch_scenario_gen::{
+    reduce_uncertainty_scenario_tree, MomentMatchedBranchSummary, ScenarioReductionReport,
+};
 pub use column_gen::{compute_slot_shadow_prices, BucketShadowPrice, DualPriceReport};
 pub use cost::PolicyWeights;
 pub use counterfactual::{
@@ -61,6 +66,9 @@ pub use pareto::{explore_pareto_frontier, ParetoFrontierReport, ParetoPoint};
 pub use progressive_hedging::{
     infer_earliest_divergence_time, run_progressive_hedging_solver, HedgingIterationTrace,
     ProgressiveHedgingReport,
+};
+pub use pushback_tug_scheduler::{
+    schedule_pushback_tugs, TugDispatchJob, TugDispatchScheduleReport,
 };
 pub use recourse_tree::{evaluate_wasserstein_recourse_bound, WassersteinRecourseBound};
 pub use rolling_alns_hybrid::{run_hybrid_rolling_alns, HybridRecoveryResult};
