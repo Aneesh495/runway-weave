@@ -4,6 +4,7 @@ import {
   fetchBrakingAndBags,
   fetchConflictAndEmissions,
   fetchFullStudioAnalytics,
+  fetchGateAlleysAndTugs,
   fetchMultiSeedCampaign,
   fetchPlaybackAndRespite,
   fetchPlaybookAndLedger,
@@ -13,6 +14,7 @@ import {
   fetchReliabilityLedger,
   fetchResilienceAndTurnaround,
   fetchRulesPresetsAndHistory,
+  fetchSlotComplianceAndTree,
   fetchWinterCampaign,
   getHealth,
   injectDisruption,
@@ -42,6 +44,8 @@ import {
   type BrakingSensitivityPointPayload,
   type RetBrakingSimulationPayload,
 } from "../render/ret_and_braking_chart.js";
+import { renderScenarioTreeCanvas } from "../render/scenario_tree_canvas.js";
+import { renderWakeSeparationHeatmaps } from "../render/wake_matrix_heatmap.js";
 import {
   renderHoldingStacksAndSid,
   type HoldingStackItem,
@@ -52,6 +56,10 @@ import { renderTerminalApronMatrix } from "../render/terminal_apron_canvas.js";
 import { renderGanttTimeline } from "../render/timeline_gantt.js";
 import { verifyPlanInBrowser } from "../sim/browser_verifier.js";
 import { runClientGoldenSelfTest } from "../sim/golden_self_test.js";
+import {
+  RehearsalSnapshotStore,
+  renderSnapshotComparisonPanel,
+} from "../sim/snapshot_diff_store.js";
 import { formatSimTime, studioState } from "../state.js";
 import type { PolicyKind } from "../types.js";
 import { renderAblationAndSensitivity, type AblationPayload } from "./ablation_panel.js";
@@ -67,16 +75,12 @@ import {
 } from "./campaign_explorer.js";
 import { renderComparePanel, renderPortfolioCard } from "./compare_panel.js";
 import { renderCrewAndBaggagePanel, type BrakingAndBagsPayload } from "./crew_baggage_panel.js";
-import {
-  renderDataSourcesAndRulesPanel,
-  type RulesPresetsAndHistoryPayload,
-} from "./data_sources_modal.js";
+import { renderDataSourcesAndRulesPanel, type RulesPresetsAndHistoryPayload } from "./data_sources_modal.js";
 import { renderPolicyDiffInspector, type PolicyDiffPayload } from "./diff_inspector.js";
-import {
-  renderEmissionsAndNoisePanel,
-  type EmissionsAndCorridorPayload,
-} from "./emissions_noise_panel.js";
+import { renderEmissionsAndNoisePanel, type EmissionsAndCorridorPayload } from "./emissions_noise_panel.js";
+import { renderGateAlleyInspector, type GateAlleyAndTugPayload } from "./gate_alley_inspector.js";
 import { installKeyboardShortcuts } from "./help_shortcuts.js";
+import { renderSlotSeriesCompliancePanel, type SlotComplianceAndTreePayload } from "./slot_series_compliance.js";
 import { renderEventLog, renderKpiStrip, renderOpsBoard } from "./ops_board.js";
 import { renderPaxAndTailPanels } from "./pax_tail_inspector.js";
 import {
@@ -247,9 +251,14 @@ function redrawCanvases(): void {
     (cachedBraking?.ret_profile as RetBrakingSimulationPayload | undefined) ?? null,
     cachedBraking?.braking_sweep ?? [],
   );
+  renderScenarioTreeCanvas(byId<HTMLCanvasElement>("scenario-tree-canvas"), cachedSlotsAndTree);
+  renderWakeSeparationHeatmaps(byId<HTMLCanvasElement>("wake-heatmap-canvas"));
 }
 
 let cachedDiff: PolicyDiffPayload | null = null;
+let cachedGateAlleys: GateAlleyAndTugPayload | null = null;
+let cachedSlotsAndTree: SlotComplianceAndTreePayload | null = null;
+const snapshotStore = new RehearsalSnapshotStore();
 let cachedAblation: AblationPayload | null = null;
 let cachedDeep: {
   holding_stacks: { stacks: HoldingStackItem[] };
@@ -360,6 +369,9 @@ function renderAll(): void {
   renderCrewAndBaggagePanel(byId("crew-baggage-wrap"), cachedBraking);
   renderDataSourcesAndRulesPanel(byId("data-sources-wrap"), cachedRulesHistory, cachedHealthSources);
   renderTelemetryAndBriefingPanel(byId("telemetry-briefing-wrap"), cachedBriefing, cachedReliability);
+  renderGateAlleyInspector(byId("gate-alleys-wrap"), cachedGateAlleys);
+  renderSlotSeriesCompliancePanel(byId("slot-compliance-wrap"), cachedSlotsAndTree);
+  renderSnapshotComparisonPanel(byId("snapshot-diff-wrap"), snapshotStore);
 }
 
 async function runActivePlan(): Promise<void> {
@@ -671,6 +683,33 @@ async function init(): Promise<void> {
       );
     } catch (err) {
       setStatus(`Briefing generation failed: ${(err as Error).message}`, false);
+    }
+  });
+
+  byId("btn-bookmark-snap").addEventListener("click", () => {
+    if (studioState.scenario && studioState.plan) {
+      const bm = snapshotStore.record(studioState.scenario, studioState.plan);
+      renderSnapshotComparisonPanel(byId("snapshot-diff-wrap"), snapshotStore);
+      setStatus(`Bookmarked ${bm.id} (${bm.label}) into local diff store.`, studioState.verification?.passed);
+    }
+  });
+
+  byId("btn-run-alley-slots").addEventListener("click", async () => {
+    setStatus(`Running apron alley pushbacks, tug dispatch, 80/20 slot compliance & scenario tree...`);
+    try {
+      const [ga, st] = await Promise.all([
+        fetchGateAlleysAndTugs(studioState.scenarioId),
+        fetchSlotComplianceAndTree(studioState.scenarioId),
+      ]);
+      cachedGateAlleys = ga as GateAlleyAndTugPayload;
+      cachedSlotsAndTree = st as SlotComplianceAndTreePayload;
+      renderAll();
+      setStatus(
+        `Alley & Slot Pool audit complete: ${cachedGateAlleys.gate_alleys.total_alley_conflicts} alley lockouts, ${(cachedSlotsAndTree.slot_compliance.aggregate_retention_bps / 100).toFixed(1)}% retention.`,
+        cachedGateAlleys.stand_audit.passed,
+      );
+    } catch (err) {
+      setStatus(`Alley & Slot audit failed: ${(err as Error).message}`, false);
     }
   });
 

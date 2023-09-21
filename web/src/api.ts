@@ -247,3 +247,19 @@ export async function fetchResilienceAndTurnaround(scenarioId: string): Promise<
 export async function fetchReliabilityLedger(): Promise<unknown> {
   return fetchJson("/api/studio/reliability-ledger");
 }
+
+export async function fetchGateAlleysAndTugs(scenarioId: string): Promise<unknown> {
+  return fetchJson("/api/studio/gate-alleys", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ scenario_id: scenarioId, max_teams: 16 }),
+  });
+}
+
+export async function fetchSlotComplianceAndTree(scenarioId: string): Promise<unknown> {
+  return fetchJson("/api/studio/slot-compliance-tree", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ scenario_id: scenarioId }),
+  });
+}

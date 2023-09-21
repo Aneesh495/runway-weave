@@ -1,11 +1,15 @@
 use rw_acceptance::run_cross_scenario_reliability_ledger;
-use rw_heathrow::load_builtin_scenario;
+use rw_heathrow::{evaluate_slot_pool_compliance, load_builtin_scenario};
 use rw_opt::{
-    evaluate_turnaround_compression, optimize_bank_resilience_buffers, run_rolling_robust_policy,
+    evaluate_turnaround_compression, optimize_bank_resilience_buffers,
+    reduce_uncertainty_scenario_tree, run_rolling_robust_policy, schedule_pushback_tugs,
     PolicyWeights,
 };
 use rw_schema::{RwError, RwResult};
-use rw_sim::{analyze_slot_conflict_graph, compute_emission_and_noise_dispersion, write_bytes_atomic};
+use rw_sim::{
+    analyze_slot_conflict_graph, compute_emission_and_noise_dispersion,
+    simulate_gate_alley_conflicts, write_bytes_atomic,
+};
 use serde::Serialize;
 use std::path::PathBuf;
 
@@ -58,4 +62,34 @@ pub fn cmd_reliability_ledger(args: &[String]) -> RwResult<()> {
         ));
     }
     Ok(())
+}
+
+pub fn cmd_gate_alleys(args: &[String]) -> RwResult<()> {
+    let sc_id = flag_val(args, "--scenario").unwrap_or("severe-rwy-closure");
+    let sc = load_builtin_scenario(sc_id)?;
+    let rob = run_rolling_robust_policy(&sc, 0, &PolicyWeights::default())?;
+    let ga = simulate_gate_alley_conflicts(&sc, &rob)?;
+    let tugs = schedule_pushback_tugs(&sc, &rob, 16)?;
+    emit_json(&(ga, tugs), flag_val(args, "--out"))
+}
+
+pub fn cmd_slot_compliance(args: &[String]) -> RwResult<()> {
+    let sc_id = flag_val(args, "--scenario").unwrap_or("severe-rwy-closure");
+    let sc = load_builtin_scenario(sc_id)?;
+    let rob = run_rolling_robust_policy(&sc, 0, &PolicyWeights::default())?;
+    let canc: Vec<String> = rob
+        .assignments
+        .iter()
+        .filter(|a| a.cancelled)
+        .map(|a| a.flight_id.clone())
+        .collect();
+    let rep = evaluate_slot_pool_compliance(&sc, &canc)?;
+    emit_json(&rep, flag_val(args, "--out"))
+}
+
+pub fn cmd_scenario_tree(args: &[String]) -> RwResult<()> {
+    let sc_id = flag_val(args, "--scenario").unwrap_or("severe-rwy-closure");
+    let sc = load_builtin_scenario(sc_id)?;
+    let rep = reduce_uncertainty_scenario_tree(&sc, 10, 5)?;
+    emit_json(&rep, flag_val(args, "--out"))
 }

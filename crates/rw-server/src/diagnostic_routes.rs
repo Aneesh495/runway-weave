@@ -1,14 +1,20 @@
 use rw_acceptance::{run_cross_scenario_reliability_ledger, CrossScenarioReliabilityLedger};
-use rw_heathrow::load_builtin_scenario;
+use rw_heathrow::{
+    evaluate_slot_pool_compliance, load_builtin_scenario, SlotSeriesProtectionReport,
+};
 use rw_opt::{
-    evaluate_turnaround_compression, optimize_bank_resilience_buffers, run_rolling_robust_policy,
-    BankResilienceReport, PolicyWeights, TurnaroundCompressionReport,
+    evaluate_turnaround_compression, optimize_bank_resilience_buffers,
+    reduce_uncertainty_scenario_tree, run_rolling_robust_policy, schedule_pushback_tugs,
+    BankResilienceReport, PolicyWeights, ScenarioReductionReport, TugDispatchScheduleReport,
+    TurnaroundCompressionReport,
 };
 use rw_schema::{RwError, RwResult};
 use rw_sim::{
-    analyze_slot_conflict_graph, compute_emission_and_noise_dispersion, EmissionDispersionReport,
+    analyze_slot_conflict_graph, compute_emission_and_noise_dispersion,
+    simulate_gate_alley_conflicts, EmissionDispersionReport, GateConflictSimReport,
     SlotConflictGraphReport,
 };
+use rw_verify::{audit_stand_compatibility_and_slots, StandAndSlotAuditReport};
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Deserialize)]
@@ -67,4 +73,56 @@ pub fn handle_bank_resilience_and_turnaround(
 
 pub fn handle_reliability_ledger() -> RwResult<CrossScenarioReliabilityLedger> {
     run_cross_scenario_reliability_ledger(false)
+}
+
+#[derive(Debug, Serialize)]
+pub struct GateAlleyAndTugPayload {
+    pub scenario_id: String,
+    pub gate_alleys: GateConflictSimReport,
+    pub tug_schedule: TugDispatchScheduleReport,
+    pub stand_audit: StandAndSlotAuditReport,
+}
+
+#[derive(Debug, Serialize)]
+pub struct SlotComplianceAndTreePayload {
+    pub scenario_id: String,
+    pub slot_compliance: SlotSeriesProtectionReport,
+    pub scenario_tree: ScenarioReductionReport,
+}
+
+pub fn handle_gate_alley_and_tugs(raw_body: &str) -> RwResult<GateAlleyAndTugPayload> {
+    let q: DiagnosticQuery = serde_json::from_str(raw_body)
+        .map_err(|e| RwError::validation(format!("invalid query JSON: {}", e)))?;
+    let sc = load_builtin_scenario(&q.scenario_id)?;
+    let rob = run_rolling_robust_policy(&sc, 0, &PolicyWeights::default())?;
+    let gate_alleys = simulate_gate_alley_conflicts(&sc, &rob)?;
+    let tug_schedule = schedule_pushback_tugs(&sc, &rob, q.max_teams.unwrap_or(16))?;
+    let stand_audit =
+        audit_stand_compatibility_and_slots(&sc, &rob, sc.constraints.max_cancellation_rate_bps);
+    Ok(GateAlleyAndTugPayload {
+        scenario_id: sc.scenario_id,
+        gate_alleys,
+        tug_schedule,
+        stand_audit,
+    })
+}
+
+pub fn handle_slot_compliance_and_tree(raw_body: &str) -> RwResult<SlotComplianceAndTreePayload> {
+    let q: DiagnosticQuery = serde_json::from_str(raw_body)
+        .map_err(|e| RwError::validation(format!("invalid query JSON: {}", e)))?;
+    let sc = load_builtin_scenario(&q.scenario_id)?;
+    let rob = run_rolling_robust_policy(&sc, 0, &PolicyWeights::default())?;
+    let cancelled: Vec<String> = rob
+        .assignments
+        .iter()
+        .filter(|a| a.cancelled)
+        .map(|a| a.flight_id.clone())
+        .collect();
+    let slot_compliance = evaluate_slot_pool_compliance(&sc, &cancelled)?;
+    let scenario_tree = reduce_uncertainty_scenario_tree(&sc, 10, 5)?;
+    Ok(SlotComplianceAndTreePayload {
+        scenario_id: sc.scenario_id,
+        slot_compliance,
+        scenario_tree,
+    })
 }

@@ -85,6 +85,9 @@ fn dispatch(args: &[String]) -> RwResult<()> {
         "emissions" => diag_cmds::cmd_emissions(rest),
         "turnaround-compress" => diag_cmds::cmd_turnaround_compress(rest),
         "reliability-ledger" => diag_cmds::cmd_reliability_ledger(rest),
+        "gate-alleys" => diag_cmds::cmd_gate_alleys(rest),
+        "slot-compliance" => diag_cmds::cmd_slot_compliance(rest),
+        "scenario-tree" => diag_cmds::cmd_scenario_tree(rest),
         other => Err(RwError::validation(format!(
             "unknown subcommand '{}'; run with --help",
             other
@@ -134,6 +137,9 @@ fn print_usage() {
           emissions [--scenario ID] [--out F]     Compute ICAO LTO fuel, CO2, NOx, & noise corridors\n  \
           turnaround-compress [--scenario ID]     Rank fast-turnaround ground handling ROI\n  \
           reliability-ledger [--out F]            Run cross-scenario safety, dual gap, & CAA audit\n  \
+          gate-alleys [--scenario ID] [--out F]   Simulate apron cul-de-sac lockouts & tug dispatch\n  \
+          slot-compliance [--scenario ID] [--out] Verify airline 80/20 grandfather slot retention\n  \
+          scenario-tree [--scenario ID] [--out F] Reduce Monte-Carlo draws via moment matching\n  \
           serve [--host H] [--port P] [--web-dir D] Launch interactive Operations Studio server",
         ENGINE_VERSION, SCHEMA_VERSION
     );
