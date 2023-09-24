@@ -14,10 +14,12 @@ pub mod exact_window;
 pub mod fairness_allocator;
 pub mod lagrangian_dual_lb;
 pub mod master_allocator;
+pub mod multi_day_cascade;
 pub mod pareto;
 pub mod progressive_hedging;
 pub mod pushback_tug_scheduler;
 pub mod recourse_tree;
+pub mod robust_margin_allocator;
 pub mod rolling_alns_hybrid;
 pub mod rolling_robust;
 pub mod runway_dp;
@@ -62,6 +64,9 @@ pub use lagrangian_dual_lb::{
     LagrangianDualReport,
 };
 pub use master_allocator::{solve_master_allocation, MasterAllocationPlan};
+pub use multi_day_cascade::{
+    analyze_multiday_cascade_propagation, MultiDayCarryoverWave, MultiDayCascadeReport,
+};
 pub use pareto::{explore_pareto_frontier, ParetoFrontierReport, ParetoPoint};
 pub use progressive_hedging::{
     infer_earliest_divergence_time, run_progressive_hedging_solver, HedgingIterationTrace,
@@ -71,6 +76,10 @@ pub use pushback_tug_scheduler::{
     schedule_pushback_tugs, TugDispatchJob, TugDispatchScheduleReport,
 };
 pub use recourse_tree::{evaluate_wasserstein_recourse_bound, WassersteinRecourseBound};
+pub use robust_margin_allocator::{
+    audit_scenario_margin_radar, evaluate_robust_margin_radar, BankMarginEnvelope,
+    RobustMarginRadarReport,
+};
 pub use rolling_alns_hybrid::{run_hybrid_rolling_alns, HybridRecoveryResult};
 pub use rolling_robust::run_rolling_robust_policy;
 pub use runway_dp::{optimize_single_runway_dp, RunwayDpSequence};

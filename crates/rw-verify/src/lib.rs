@@ -7,6 +7,7 @@ pub mod evidence_inspector;
 pub mod fairness_and_quota_audit;
 pub mod fuzz_harness;
 pub mod icao_separation_matrix_audit;
+pub mod multi_day_and_diversion_audit;
 pub mod neg_controls;
 pub mod pax_and_causality;
 pub mod progressive_hedging_audit;
@@ -30,6 +31,9 @@ pub use fairness_and_quota_audit::{audit_quota_and_lifeline_fairness, QuotaAndFa
 pub use fuzz_harness::{run_verifier_fuzz_suite, FuzzVerificationReport};
 pub use icao_separation_matrix_audit::{
     audit_full_icao_separation_matrix, SeparationMatrixAuditReport,
+};
+pub use multi_day_and_diversion_audit::{
+    audit_multiday_curfew_and_cancellations, MultiDayCurfewAndCancellationAudit,
 };
 pub use neg_controls::{
     run_semantic_negative_controls, NegativeControlCaseResult, NegativeControlSuiteReport,

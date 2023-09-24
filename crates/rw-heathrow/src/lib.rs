@@ -5,6 +5,7 @@ pub mod calendar;
 pub mod carrier_alliances;
 pub mod connections;
 pub mod disruption_library;
+pub mod diversion_network;
 pub mod export_pack;
 pub mod fleet_specs;
 pub mod gate_conflict_zones;
@@ -39,6 +40,10 @@ pub use carrier_alliances::{
 };
 pub use connections::build_passenger_connections;
 pub use disruption_library::{compose_disruptions, DisruptionTemplate};
+pub use diversion_network::{
+    alternate_accepts_aircraft, rank_diversion_alternates, AlternateSelectionScore,
+    DiversionAlternateProfile, HEATHROW_DIVERSION_NETWORK,
+};
 pub use export_pack::{export_executable_scenario_pack, ScenarioPackManifest};
 pub use fleet_specs::{
     lookup_fleet_spec, lookup_fleet_spec_by_wake, AircraftPerformanceSpec,

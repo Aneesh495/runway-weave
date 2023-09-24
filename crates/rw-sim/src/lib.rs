@@ -2,6 +2,7 @@ pub mod acdm_tracker;
 pub mod baggage_transfer;
 pub mod checkpoint;
 pub mod crew_legality;
+pub mod diversion_coordinator;
 pub mod diversion_model;
 pub mod emission_dispersion;
 pub mod engine;
@@ -35,6 +36,9 @@ pub use checkpoint::{write_bytes_atomic, SafeTempDir, SimulationCheckpoint};
 pub use crew_legality::{
     evaluate_crew_duty_legality, total_remaining_crew_headroom_hours, CrewLegalityCheck,
     CrewLegalityReport, FtlLimitPolicy,
+};
+pub use diversion_coordinator::{
+    coordinate_holding_diversions, CoordinatedDiversionOrder, DiversionNetworkDispatchReport,
 };
 pub use diversion_model::{evaluate_stack_overflow_diversions, DiversionRecourseReport};
 pub use emission_dispersion::{
