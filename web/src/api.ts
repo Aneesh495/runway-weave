@@ -263,3 +263,11 @@ export async function fetchSlotComplianceAndTree(scenarioId: string): Promise<un
     body: JSON.stringify({ scenario_id: scenarioId }),
   });
 }
+
+export async function fetchDiversionsAndCascade(scenarioId: string): Promise<unknown> {
+  return fetchJson("/api/studio/diversions-cascade", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ scenario_id: scenarioId }),
+  });
+}

@@ -8,7 +8,8 @@ use crate::analytics_handlers::{
 };
 use crate::diagnostic_routes::{
     handle_bank_resilience_and_turnaround, handle_conflict_graph_and_emissions,
-    handle_gate_alley_and_tugs, handle_reliability_ledger, handle_slot_compliance_and_tree,
+    handle_diversions_and_cascade, handle_gate_alley_and_tugs, handle_reliability_ledger,
+    handle_slot_compliance_and_tree,
 };
 use crate::handlers::{
     handle_acceptance, handle_author_validate, handle_compare, handle_get_scenario,
@@ -152,6 +153,10 @@ fn dispatch_request(mut req: Request, web_dir: &Path) {
         },
         (Method::Post, "/api/studio/slot-compliance-tree") => match read_body_bounded(&mut req) {
             Ok(body) => send_result(req, handle_slot_compliance_and_tree(&body)),
+            Err(e) => send_error(req, e),
+        }
+        (Method::Post, "/api/studio/diversions-cascade") => match read_body_bounded(&mut req) {
+            Ok(body) => send_result(req, handle_diversions_and_cascade(&body)),
             Err(e) => send_error(req, e),
         }
         (Method::Get, _) => serve_static(req, web_dir, path),

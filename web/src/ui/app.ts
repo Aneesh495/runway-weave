@@ -3,6 +3,7 @@ import {
   fetchAblationStudy,
   fetchBrakingAndBags,
   fetchConflictAndEmissions,
+  fetchDiversionsAndCascade,
   fetchFullStudioAnalytics,
   fetchGateAlleysAndTugs,
   fetchMultiSeedCampaign,
@@ -28,11 +29,10 @@ import {
   type ConflictGraphPayload,
 } from "../render/airfield_map_canvas.js";
 import { renderAirportSchematic } from "../render/airport_canvas.js";
+import { renderBankAllocationRadarCanvas } from "../render/bank_allocation_radar.js";
 import { renderBendersConvergenceChart, type EpochTraceLike } from "../render/benders_convergence.js";
-import {
-  renderDelayCdfAndEquityCanvas,
-  type AnalyticalLedgerLike,
-} from "../render/delay_cdf_chart.js";
+import { renderDelayCdfAndEquityCanvas, type AnalyticalLedgerLike } from "../render/delay_cdf_chart.js";
+import { renderMultiDayCascadeCanvas } from "../render/multi_day_cascade_canvas.js";
 import { renderNoiseRespiteMap } from "../render/noise_respite_map.js";
 import {
   renderProgressiveHedgingView,
@@ -77,6 +77,10 @@ import { renderComparePanel, renderPortfolioCard } from "./compare_panel.js";
 import { renderCrewAndBaggagePanel, type BrakingAndBagsPayload } from "./crew_baggage_panel.js";
 import { renderDataSourcesAndRulesPanel, type RulesPresetsAndHistoryPayload } from "./data_sources_modal.js";
 import { renderPolicyDiffInspector, type PolicyDiffPayload } from "./diff_inspector.js";
+import {
+  renderDiversionCommandCenter,
+  type DiversionsAndCascadePayload,
+} from "./diversion_command_center.js";
 import { renderEmissionsAndNoisePanel, type EmissionsAndCorridorPayload } from "./emissions_noise_panel.js";
 import { renderGateAlleyInspector, type GateAlleyAndTugPayload } from "./gate_alley_inspector.js";
 import { installKeyboardShortcuts } from "./help_shortcuts.js";
@@ -253,9 +257,12 @@ function redrawCanvases(): void {
   );
   renderScenarioTreeCanvas(byId<HTMLCanvasElement>("scenario-tree-canvas"), cachedSlotsAndTree);
   renderWakeSeparationHeatmaps(byId<HTMLCanvasElement>("wake-heatmap-canvas"));
+  renderMultiDayCascadeCanvas(byId<HTMLCanvasElement>("multiday-cascade-canvas"), cachedDiversions);
+  renderBankAllocationRadarCanvas(byId<HTMLCanvasElement>("margin-radar-canvas"), cachedDiversions);
 }
 
 let cachedDiff: PolicyDiffPayload | null = null;
+let cachedDiversions: DiversionsAndCascadePayload | null = null;
 let cachedGateAlleys: GateAlleyAndTugPayload | null = null;
 let cachedSlotsAndTree: SlotComplianceAndTreePayload | null = null;
 const snapshotStore = new RehearsalSnapshotStore();
@@ -372,6 +379,7 @@ function renderAll(): void {
   renderGateAlleyInspector(byId("gate-alleys-wrap"), cachedGateAlleys);
   renderSlotSeriesCompliancePanel(byId("slot-compliance-wrap"), cachedSlotsAndTree);
   renderSnapshotComparisonPanel(byId("snapshot-diff-wrap"), snapshotStore);
+  renderDiversionCommandCenter(byId("diversion-command-wrap"), cachedDiversions);
 }
 
 async function runActivePlan(): Promise<void> {
@@ -710,6 +718,20 @@ async function init(): Promise<void> {
       );
     } catch (err) {
       setStatus(`Alley & Slot audit failed: ${(err as Error).message}`, false);
+    }
+  });
+
+  byId("btn-run-diversions").addEventListener("click", async () => {
+    setStatus(`Evaluating holding exhaustion diversions, multi-day cascade & margin radar...`);
+    try {
+      cachedDiversions = (await fetchDiversionsAndCascade(studioState.scenarioId)) as DiversionsAndCascadePayload;
+      renderAll();
+      setStatus(
+        `Diversion & Cascade audit complete: ${cachedDiversions.diversion_dispatch.successfully_rerouted_count} rerouted, recovery ratio ${(cachedDiversions.multiday_cascade.next_day_recovery_ratio * 100).toFixed(1)}%.`,
+        cachedDiversions.curfew_cancel_audit.passed,
+      );
+    } catch (err) {
+      setStatus(`Diversion & Cascade audit failed: ${(err as Error).message}`, false);
     }
   });
 

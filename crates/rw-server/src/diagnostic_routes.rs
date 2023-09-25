@@ -1,20 +1,26 @@
 use rw_acceptance::{run_cross_scenario_reliability_ledger, CrossScenarioReliabilityLedger};
 use rw_heathrow::{
     evaluate_slot_pool_compliance, load_builtin_scenario, SlotSeriesProtectionReport,
+    HEATHROW_DIVERSION_NETWORK,
 };
 use rw_opt::{
+    analyze_multiday_cascade_propagation, evaluate_robust_margin_radar,
     evaluate_turnaround_compression, optimize_bank_resilience_buffers,
     reduce_uncertainty_scenario_tree, run_rolling_robust_policy, schedule_pushback_tugs,
-    BankResilienceReport, PolicyWeights, ScenarioReductionReport, TugDispatchScheduleReport,
-    TurnaroundCompressionReport,
+    BankResilienceReport, MultiDayCascadeReport, PolicyWeights, RobustMarginRadarReport,
+    ScenarioReductionReport, TugDispatchScheduleReport, TurnaroundCompressionReport,
 };
 use rw_schema::{RwError, RwResult};
 use rw_sim::{
     analyze_slot_conflict_graph, compute_emission_and_noise_dispersion,
-    simulate_gate_alley_conflicts, EmissionDispersionReport, GateConflictSimReport,
+    coordinate_holding_diversions, simulate_gate_alley_conflicts,
+    DiversionNetworkDispatchReport, EmissionDispersionReport, GateConflictSimReport,
     SlotConflictGraphReport,
 };
-use rw_verify::{audit_stand_compatibility_and_slots, StandAndSlotAuditReport};
+use rw_verify::{
+    audit_multiday_curfew_and_cancellations, audit_stand_compatibility_and_slots,
+    MultiDayCurfewAndCancellationAudit, StandAndSlotAuditReport,
+};
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Deserialize)]
@@ -124,5 +130,34 @@ pub fn handle_slot_compliance_and_tree(raw_body: &str) -> RwResult<SlotComplianc
         scenario_id: sc.scenario_id,
         slot_compliance,
         scenario_tree,
+    })
+}
+
+#[derive(Debug, Serialize)]
+pub struct DiversionsAndCascadePayload {
+    pub scenario_id: String,
+    pub diversion_dispatch: DiversionNetworkDispatchReport,
+    pub multiday_cascade: MultiDayCascadeReport,
+    pub margin_radar: RobustMarginRadarReport,
+    pub curfew_cancel_audit: MultiDayCurfewAndCancellationAudit,
+    pub network_catalog: &'static [rw_heathrow::DiversionAlternateProfile],
+}
+
+pub fn handle_diversions_and_cascade(raw_body: &str) -> RwResult<DiversionsAndCascadePayload> {
+    let q: DiagnosticQuery = serde_json::from_str(raw_body)
+        .map_err(|e| RwError::validation(format!("invalid query JSON: {}", e)))?;
+    let sc = load_builtin_scenario(&q.scenario_id)?;
+    let rob = run_rolling_robust_policy(&sc, 0, &PolicyWeights::default())?;
+    let diversion_dispatch = coordinate_holding_diversions(&sc, &rob, 2_700)?;
+    let multiday_cascade = analyze_multiday_cascade_propagation(&sc, &rob)?;
+    let margin_radar = evaluate_robust_margin_radar(&sc, &rob, 12.0)?;
+    let curfew_cancel_audit = audit_multiday_curfew_and_cancellations(&sc, &rob);
+    Ok(DiversionsAndCascadePayload {
+        scenario_id: sc.scenario_id,
+        diversion_dispatch,
+        multiday_cascade,
+        margin_radar,
+        curfew_cancel_audit,
+        network_catalog: HEATHROW_DIVERSION_NETWORK,
     })
 }

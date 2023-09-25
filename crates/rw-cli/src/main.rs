@@ -88,6 +88,8 @@ fn dispatch(args: &[String]) -> RwResult<()> {
         "gate-alleys" => diag_cmds::cmd_gate_alleys(rest),
         "slot-compliance" => diag_cmds::cmd_slot_compliance(rest),
         "scenario-tree" => diag_cmds::cmd_scenario_tree(rest),
+        "diversions" => diag_cmds::cmd_diversions(rest),
+        "multiday-cascade" => diag_cmds::cmd_multiday_cascade(rest),
         other => Err(RwError::validation(format!(
             "unknown subcommand '{}'; run with --help",
             other
@@ -140,6 +142,8 @@ fn print_usage() {
           gate-alleys [--scenario ID] [--out F]   Simulate apron cul-de-sac lockouts & tug dispatch\n  \
           slot-compliance [--scenario ID] [--out] Verify airline 80/20 grandfather slot retention\n  \
           scenario-tree [--scenario ID] [--out F] Reduce Monte-Carlo draws via moment matching\n  \
+          diversions [--scenario ID] [--out F]    Coordinate regional Code-F diversion alternates\n  \
+          multiday-cascade [--scenario ID]        Analyze carryover waves & Wasserstein radar\n  \
           serve [--host H] [--port P] [--web-dir D] Launch interactive Operations Studio server",
         ENGINE_VERSION, SCHEMA_VERSION
     );
