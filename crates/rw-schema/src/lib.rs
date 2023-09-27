@@ -17,6 +17,7 @@ pub mod rehearsal_snapshots;
 pub mod report_tables;
 pub mod rules_profile;
 pub mod scenario_builder;
+pub mod scenario_lint;
 pub mod time;
 pub mod validate;
 pub mod version;
@@ -63,6 +64,9 @@ pub use rules_profile::{
     theoretical_hourly_throughput, OperationalRuleBundle, OperationalRulePreset,
 };
 pub use scenario_builder::{planned_runway_mode, FlightSpec, ScenarioBuilder};
+pub use scenario_lint::{
+    lint_scenario_bundle_deeply, LintSeverity, ScenarioLintFinding, ScenarioLintReport,
+};
 pub use time::{KnownAtBarrier, SimInstant, TimeWindow};
 pub use validate::{validate_plan_contract, validate_scenario_bundle};
 pub use version::{check_schema_version, ResourceBounds, ENGINE_VERSION, SCHEMA_VERSION};

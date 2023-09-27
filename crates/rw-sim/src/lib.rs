@@ -10,6 +10,7 @@ pub mod fairness;
 pub mod fuel_emissions;
 pub mod gate_conflict_sim;
 pub mod ground_ops;
+pub mod holdover_expiry_sim;
 pub mod holding_stacks;
 pub mod pax_tracker;
 pub mod recovery_journal;
@@ -55,6 +56,9 @@ pub use gate_conflict_sim::{
     GateConflictSimReport,
 };
 pub use ground_ops::{GroundOpsTracker, ResourceOccupancy};
+pub use holdover_expiry_sim::{
+    evaluate_type_iv_holdover_timers, DepartureHoldoverTrace, HoldoverExpiryReport,
+};
 pub use holding_stacks::{evaluate_holding_stacks, HoldingStackReport, StackOccupancySummary};
 pub use pax_tracker::evaluate_connections;
 pub use recovery_journal::{RehearsalJournal, RehearsalStep};

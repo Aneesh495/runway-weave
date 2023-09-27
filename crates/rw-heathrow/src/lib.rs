@@ -21,6 +21,7 @@ pub mod stand_assignment_priors;
 pub mod stand_topology;
 pub mod synthetic_schedules;
 pub mod terminal_gates;
+pub mod winter_ice_protocol;
 
 pub use airspace_fixes::{
     assign_holding_stack, assign_sid_route, sid_adjusted_departure_separation_secs,
@@ -83,4 +84,8 @@ pub use stand_topology::{
 pub use synthetic_schedules::{build_lifeline_feeder_wave, build_monthly_calibrated_scenario};
 pub use terminal_gates::{
     build_heathrow_stand_inventory, count_stands_by_wake_compatibility, StandSlotSpec,
+};
+pub use winter_ice_protocol::{
+    estimate_glycol_treatment_secs, lookup_type_iv_holdover_secs, TypeIVHoldoverEntry,
+    WinterPrecipRegime, SAE_TYPE_IV_HOT_TABLE,
 };

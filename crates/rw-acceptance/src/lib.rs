@@ -9,6 +9,7 @@ pub mod operational_depth_campaign;
 pub mod portfolio_demo;
 pub mod printable_briefing;
 pub mod reliability_ledger;
+pub mod verification_matrix_suite;
 pub mod winter_ops_campaign;
 
 pub use ablation::{run_ablation_study, AblationStudyReport, AblationVariantResult};
@@ -28,6 +29,9 @@ pub use printable_briefing::{
 pub use reliability_ledger::{
     run_cross_scenario_reliability_ledger, CrossScenarioReliabilityLedger,
     ScenarioReliabilityEntry,
+};
+pub use verification_matrix_suite::{
+    run_full_verification_matrix, FullVerificationMatrixReport, VerificationMatrixRow,
 };
 pub use winter_ops_campaign::{
     run_winter_ops_campaign, WinterOpsCampaignReport, WinterPadSensitivityPoint,

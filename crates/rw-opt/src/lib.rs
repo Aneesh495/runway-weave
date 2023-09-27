@@ -18,6 +18,7 @@ pub mod multi_day_cascade;
 pub mod pareto;
 pub mod progressive_hedging;
 pub mod pushback_tug_scheduler;
+pub mod re_deice_mitigation;
 pub mod recourse_tree;
 pub mod robust_margin_allocator;
 pub mod rolling_alns_hybrid;
@@ -74,6 +75,9 @@ pub use progressive_hedging::{
 };
 pub use pushback_tug_scheduler::{
     schedule_pushback_tugs, TugDispatchJob, TugDispatchScheduleReport,
+};
+pub use re_deice_mitigation::{
+    compute_hot_gate_hold_mitigation, DeiceHoldoverMitigationReport, GateHoldAdvisory,
 };
 pub use recourse_tree::{evaluate_wasserstein_recourse_bound, WassersteinRecourseBound};
 pub use robust_margin_allocator::{
