@@ -1,24 +1,26 @@
 use rw_acceptance::{run_cross_scenario_reliability_ledger, CrossScenarioReliabilityLedger};
 use rw_heathrow::{
     evaluate_slot_pool_compliance, load_builtin_scenario, SlotSeriesProtectionReport,
-    HEATHROW_DIVERSION_NETWORK,
+    WinterPrecipRegime, HEATHROW_DIVERSION_NETWORK,
 };
 use rw_opt::{
-    analyze_multiday_cascade_propagation, evaluate_robust_margin_radar,
-    evaluate_turnaround_compression, optimize_bank_resilience_buffers,
-    reduce_uncertainty_scenario_tree, run_rolling_robust_policy, schedule_pushback_tugs,
-    BankResilienceReport, MultiDayCascadeReport, PolicyWeights, RobustMarginRadarReport,
+    analyze_multiday_cascade_propagation, compute_hot_gate_hold_mitigation,
+    evaluate_robust_margin_radar, evaluate_turnaround_compression,
+    optimize_bank_resilience_buffers, reduce_uncertainty_scenario_tree,
+    run_rolling_robust_policy, schedule_pushback_tugs, BankResilienceReport,
+    DeiceHoldoverMitigationReport, MultiDayCascadeReport, PolicyWeights, RobustMarginRadarReport,
     ScenarioReductionReport, TugDispatchScheduleReport, TurnaroundCompressionReport,
 };
 use rw_schema::{RwError, RwResult};
 use rw_sim::{
     analyze_slot_conflict_graph, compute_emission_and_noise_dispersion,
-    coordinate_holding_diversions, simulate_gate_alley_conflicts,
-    DiversionNetworkDispatchReport, EmissionDispersionReport, GateConflictSimReport,
-    SlotConflictGraphReport,
+    coordinate_holding_diversions, evaluate_type_iv_holdover_timers,
+    simulate_gate_alley_conflicts, DiversionNetworkDispatchReport, EmissionDispersionReport,
+    GateConflictSimReport, HoldoverExpiryReport, SlotConflictGraphReport,
 };
 use rw_verify::{
-    audit_multiday_curfew_and_cancellations, audit_stand_compatibility_and_slots,
+    audit_deice_floors_and_scenario_lint, audit_multiday_curfew_and_cancellations,
+    audit_stand_compatibility_and_slots, HoldoverAndLintAuditReport,
     MultiDayCurfewAndCancellationAudit, StandAndSlotAuditReport,
 };
 use serde::{Deserialize, Serialize};
@@ -159,5 +161,38 @@ pub fn handle_diversions_and_cascade(raw_body: &str) -> RwResult<DiversionsAndCa
         margin_radar,
         curfew_cancel_audit,
         network_catalog: HEATHROW_DIVERSION_NETWORK,
+    })
+}
+
+#[derive(Debug, Deserialize)]
+pub struct HoldoverQuery {
+    pub scenario_id: String,
+    pub regime: Option<WinterPrecipRegime>,
+    pub oat_celsius: Option<i32>,
+}
+
+#[derive(Debug, Serialize)]
+pub struct HoldoverAndLintPayload {
+    pub scenario_id: String,
+    pub holdover_report: HoldoverExpiryReport,
+    pub mitigation_report: DeiceHoldoverMitigationReport,
+    pub independent_audit: HoldoverAndLintAuditReport,
+}
+
+pub fn handle_holdover_and_lint(raw_body: &str) -> RwResult<HoldoverAndLintPayload> {
+    let q: HoldoverQuery = serde_json::from_str(raw_body)
+        .map_err(|e| RwError::validation(format!("invalid query JSON: {}", e)))?;
+    let sc = load_builtin_scenario(&q.scenario_id)?;
+    let rob = run_rolling_robust_policy(&sc, 0, &PolicyWeights::default())?;
+    let reg = q.regime.unwrap_or(WinterPrecipRegime::ModerateSnow);
+    let oat = q.oat_celsius.unwrap_or(-3);
+    let holdover_report = evaluate_type_iv_holdover_timers(&sc, &rob, reg, oat)?;
+    let mitigation_report = compute_hot_gate_hold_mitigation(&sc, &rob, reg, oat)?;
+    let independent_audit = audit_deice_floors_and_scenario_lint(&sc, &rob);
+    Ok(HoldoverAndLintPayload {
+        scenario_id: sc.scenario_id,
+        holdover_report,
+        mitigation_report,
+        independent_audit,
     })
 }

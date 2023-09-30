@@ -11,8 +11,8 @@ pub use advanced_routes::{
 };
 pub use diagnostic_routes::{
     handle_bank_resilience_and_turnaround, handle_conflict_graph_and_emissions,
-    handle_diversions_and_cascade, handle_gate_alley_and_tugs, handle_reliability_ledger,
-    handle_slot_compliance_and_tree,
+    handle_diversions_and_cascade, handle_gate_alley_and_tugs, handle_holdover_and_lint,
+    handle_reliability_ledger, handle_slot_compliance_and_tree,
 };
 
 pub use analytics_handlers::{

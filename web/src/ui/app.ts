@@ -6,6 +6,7 @@ import {
   fetchDiversionsAndCascade,
   fetchFullStudioAnalytics,
   fetchGateAlleysAndTugs,
+  fetchHoldoverAndLint,
   fetchMultiSeedCampaign,
   fetchPlaybackAndRespite,
   fetchPlaybookAndLedger,
@@ -32,6 +33,7 @@ import { renderAirportSchematic } from "../render/airport_canvas.js";
 import { renderBankAllocationRadarCanvas } from "../render/bank_allocation_radar.js";
 import { renderBendersConvergenceChart, type EpochTraceLike } from "../render/benders_convergence.js";
 import { renderDelayCdfAndEquityCanvas, type AnalyticalLedgerLike } from "../render/delay_cdf_chart.js";
+import { renderHoldoverTimelineCanvas } from "../render/holdover_timeline_canvas.js";
 import { renderMultiDayCascadeCanvas } from "../render/multi_day_cascade_canvas.js";
 import { renderNoiseRespiteMap } from "../render/noise_respite_map.js";
 import {
@@ -84,6 +86,7 @@ import {
 import { renderEmissionsAndNoisePanel, type EmissionsAndCorridorPayload } from "./emissions_noise_panel.js";
 import { renderGateAlleyInspector, type GateAlleyAndTugPayload } from "./gate_alley_inspector.js";
 import { installKeyboardShortcuts } from "./help_shortcuts.js";
+import { renderHoldoverAndLintPanel, type HoldoverAndLintPayload } from "./holdover_and_lint_panel.js";
 import { renderSlotSeriesCompliancePanel, type SlotComplianceAndTreePayload } from "./slot_series_compliance.js";
 import { renderEventLog, renderKpiStrip, renderOpsBoard } from "./ops_board.js";
 import { renderPaxAndTailPanels } from "./pax_tail_inspector.js";
@@ -259,10 +262,12 @@ function redrawCanvases(): void {
   renderWakeSeparationHeatmaps(byId<HTMLCanvasElement>("wake-heatmap-canvas"));
   renderMultiDayCascadeCanvas(byId<HTMLCanvasElement>("multiday-cascade-canvas"), cachedDiversions);
   renderBankAllocationRadarCanvas(byId<HTMLCanvasElement>("margin-radar-canvas"), cachedDiversions);
+  renderHoldoverTimelineCanvas(byId<HTMLCanvasElement>("holdover-timeline-canvas"), cachedHoldoverLint);
 }
 
 let cachedDiff: PolicyDiffPayload | null = null;
 let cachedDiversions: DiversionsAndCascadePayload | null = null;
+let cachedHoldoverLint: HoldoverAndLintPayload | null = null;
 let cachedGateAlleys: GateAlleyAndTugPayload | null = null;
 let cachedSlotsAndTree: SlotComplianceAndTreePayload | null = null;
 const snapshotStore = new RehearsalSnapshotStore();
@@ -380,6 +385,7 @@ function renderAll(): void {
   renderSlotSeriesCompliancePanel(byId("slot-compliance-wrap"), cachedSlotsAndTree);
   renderSnapshotComparisonPanel(byId("snapshot-diff-wrap"), snapshotStore);
   renderDiversionCommandCenter(byId("diversion-command-wrap"), cachedDiversions);
+  renderHoldoverAndLintPanel(byId("holdover-lint-wrap"), cachedHoldoverLint);
 }
 
 async function runActivePlan(): Promise<void> {
@@ -732,6 +738,21 @@ async function init(): Promise<void> {
       );
     } catch (err) {
       setStatus(`Diversion & Cascade audit failed: ${(err as Error).message}`, false);
+    }
+  });
+
+  byId("btn-run-holdover-lint").addEventListener("click", async () => {
+    const regime = byId<HTMLSelectElement>("hot-regime-select").value;
+    setStatus(`Auditing SAE Type-IV holdover timers (${regime}) & scenario structural lint...`);
+    try {
+      cachedHoldoverLint = (await fetchHoldoverAndLint(studioState.scenarioId, regime, -3)) as HoldoverAndLintPayload;
+      renderAll();
+      setStatus(
+        `Holdover & Lint audit complete: ${cachedHoldoverLint.mitigation_report.avoided_retreatments} retreatments avoided by TSAT gate hold, lint blockers=${cachedHoldoverLint.independent_audit.lint_report.blocker_count}.`,
+        cachedHoldoverLint.independent_audit.passed,
+      );
+    } catch (err) {
+      setStatus(`Holdover & Lint audit failed: ${(err as Error).message}`, false);
     }
   });
 

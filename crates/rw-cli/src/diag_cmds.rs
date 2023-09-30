@@ -1,15 +1,16 @@
-use rw_acceptance::run_cross_scenario_reliability_ledger;
-use rw_heathrow::{evaluate_slot_pool_compliance, load_builtin_scenario};
+use rw_acceptance::{run_cross_scenario_reliability_ledger, run_full_verification_matrix};
+use rw_heathrow::{evaluate_slot_pool_compliance, load_builtin_scenario, WinterPrecipRegime};
 use rw_opt::{
-    analyze_multiday_cascade_propagation, evaluate_robust_margin_radar,
-    evaluate_turnaround_compression, optimize_bank_resilience_buffers,
-    reduce_uncertainty_scenario_tree, run_rolling_robust_policy, schedule_pushback_tugs,
-    PolicyWeights,
+    analyze_multiday_cascade_propagation, compute_hot_gate_hold_mitigation,
+    evaluate_robust_margin_radar, evaluate_turnaround_compression,
+    optimize_bank_resilience_buffers, reduce_uncertainty_scenario_tree,
+    run_rolling_robust_policy, schedule_pushback_tugs, PolicyWeights,
 };
 use rw_schema::{RwError, RwResult};
 use rw_sim::{
     analyze_slot_conflict_graph, compute_emission_and_noise_dispersion,
-    coordinate_holding_diversions, simulate_gate_alley_conflicts, write_bytes_atomic,
+    coordinate_holding_diversions, evaluate_type_iv_holdover_timers,
+    simulate_gate_alley_conflicts, write_bytes_atomic,
 };
 use serde::Serialize;
 use std::path::PathBuf;
@@ -110,4 +111,24 @@ pub fn cmd_multiday_cascade(args: &[String]) -> RwResult<()> {
     let cas = analyze_multiday_cascade_propagation(&sc, &rob)?;
     let rad = evaluate_robust_margin_radar(&sc, &rob, 12.0)?;
     emit_json(&(cas, rad), flag_val(args, "--out"))
+}
+
+pub fn cmd_holdover_lint(args: &[String]) -> RwResult<()> {
+    let sc_id = flag_val(args, "--scenario").unwrap_or("severe-freezing-deice");
+    let sc = load_builtin_scenario(sc_id)?;
+    let rob = run_rolling_robust_policy(&sc, 0, &PolicyWeights::default())?;
+    let hot = evaluate_type_iv_holdover_timers(&sc, &rob, WinterPrecipRegime::ModerateSnow, -3)?;
+    let mit = compute_hot_gate_hold_mitigation(&sc, &rob, WinterPrecipRegime::ModerateSnow, -3)?;
+    emit_json(&(hot, mit), flag_val(args, "--out"))
+}
+
+pub fn cmd_verification_matrix(args: &[String]) -> RwResult<()> {
+    let rep = run_full_verification_matrix(false)?;
+    emit_json(&rep, flag_val(args, "--out"))?;
+    if !rep.all_audits_passed {
+        return Err(RwError::validation(
+            "verification matrix reported standalone audit failures",
+        ));
+    }
+    Ok(())
 }

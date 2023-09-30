@@ -90,6 +90,8 @@ fn dispatch(args: &[String]) -> RwResult<()> {
         "scenario-tree" => diag_cmds::cmd_scenario_tree(rest),
         "diversions" => diag_cmds::cmd_diversions(rest),
         "multiday-cascade" => diag_cmds::cmd_multiday_cascade(rest),
+        "holdover-lint" => diag_cmds::cmd_holdover_lint(rest),
+        "verify-matrix" => diag_cmds::cmd_verification_matrix(rest),
         other => Err(RwError::validation(format!(
             "unknown subcommand '{}'; run with --help",
             other
@@ -144,6 +146,8 @@ fn print_usage() {
           scenario-tree [--scenario ID] [--out F] Reduce Monte-Carlo draws via moment matching\n  \
           diversions [--scenario ID] [--out F]    Coordinate regional Code-F diversion alternates\n  \
           multiday-cascade [--scenario ID]        Analyze carryover waves & Wasserstein radar\n  \
+          holdover-lint [--scenario ID] [--out F] Audit Type-IV HOT expiry & TSAT gate holds\n  \
+          verify-matrix [--out F]                 Run full deep verifier & lint matrix across hub\n  \
           serve [--host H] [--port P] [--web-dir D] Launch interactive Operations Studio server",
         ENGINE_VERSION, SCHEMA_VERSION
     );

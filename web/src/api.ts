@@ -271,3 +271,19 @@ export async function fetchDiversionsAndCascade(scenarioId: string): Promise<unk
     body: JSON.stringify({ scenario_id: scenarioId }),
   });
 }
+
+export async function fetchHoldoverAndLint(
+  scenarioId: string,
+  regime = "moderate_snow",
+  oatCelsius = -3,
+): Promise<unknown> {
+  return fetchJson("/api/studio/holdover-lint", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      scenario_id: scenarioId,
+      regime,
+      oat_celsius: oatCelsius,
+    }),
+  });
+}
