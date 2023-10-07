@@ -2,6 +2,7 @@ pub mod acdm_and_sid_check;
 pub mod adversarial_mutations;
 pub mod bundle_verify;
 pub mod crew_and_bag_audit;
+pub mod ctot_and_telemetry_audit;
 pub mod diff_audit;
 pub mod evidence_inspector;
 pub mod fairness_and_quota_audit;
@@ -26,6 +27,9 @@ pub use bundle_verify::{
     VerificationReport,
 };
 pub use crew_and_bag_audit::{audit_crew_and_baggage_invariants, IndependentCrewAndBagAudit};
+pub use ctot_and_telemetry_audit::{
+    audit_plan_metrics_and_ctot, TelemetryMetricReconciliationAudit,
+};
 pub use diff_audit::{audit_policy_pair_diff, IndependentDiffAuditReport};
 pub use evidence_inspector::{inspect_bundle_deeply, verify_directory_manifest, DeepBundleInspection};
 pub use fairness_and_quota_audit::{audit_quota_and_lifeline_fairness, QuotaAndFairnessAudit};

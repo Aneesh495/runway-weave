@@ -1,3 +1,4 @@
+pub mod airspace_flow_atfm;
 pub mod alns;
 pub mod bank_resilience_opt;
 pub mod bank_synchronizer;
@@ -29,6 +30,7 @@ pub mod slot_scheduler;
 pub mod swap_optimizer;
 pub mod turnaround_compression;
 
+pub use airspace_flow_atfm::{optimize_atfm_ctot_windows, AtfmMeteringProposal};
 pub use alns::{refine_with_alns, AlnsSearchStats};
 pub use bank_resilience_opt::{
     optimize_bank_resilience_buffers, BankResilienceReport, BankShockBufferStat,
