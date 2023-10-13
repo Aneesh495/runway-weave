@@ -2,7 +2,7 @@ use rw_acceptance::{run_cross_scenario_reliability_ledger, run_full_verification
 use rw_heathrow::{evaluate_slot_pool_compliance, load_builtin_scenario, WinterPrecipRegime};
 use rw_opt::{
     analyze_multiday_cascade_propagation, compute_hot_gate_hold_mitigation,
-    evaluate_robust_margin_radar, evaluate_turnaround_compression,
+    evaluate_robust_margin_radar, evaluate_turnaround_compression, optimize_atfm_ctot_windows,
     optimize_bank_resilience_buffers, reduce_uncertainty_scenario_tree,
     run_rolling_robust_policy, schedule_pushback_tugs, PolicyWeights,
 };
@@ -131,4 +131,11 @@ pub fn cmd_verification_matrix(args: &[String]) -> RwResult<()> {
         ));
     }
     Ok(())
+}
+
+pub fn cmd_ctot_atfm(args: &[String]) -> RwResult<()> {
+    let sc_id = flag_val(args, "--scenario").unwrap_or("severe-rwy-closure");
+    let sc = load_builtin_scenario(sc_id)?;
+    let (_, prop) = optimize_atfm_ctot_windows(&sc, 0, &PolicyWeights::default())?;
+    emit_json(&prop, flag_val(args, "--out"))
 }

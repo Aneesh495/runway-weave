@@ -3,6 +3,7 @@ import {
   fetchAblationStudy,
   fetchBrakingAndBags,
   fetchConflictAndEmissions,
+  fetchCtotAndAtfm,
   fetchDiversionsAndCascade,
   fetchFullStudioAnalytics,
   fetchGateAlleysAndTugs,
@@ -77,6 +78,11 @@ import {
 } from "./campaign_explorer.js";
 import { renderComparePanel, renderPortfolioCard } from "./compare_panel.js";
 import { renderCrewAndBaggagePanel, type BrakingAndBagsPayload } from "./crew_baggage_panel.js";
+import {
+  renderCtotAtfmPanel,
+  renderCtotWindowCanvas,
+  type CtotAtfmPayload,
+} from "./ctot_atfm_panel.js";
 import { renderDataSourcesAndRulesPanel, type RulesPresetsAndHistoryPayload } from "./data_sources_modal.js";
 import { renderPolicyDiffInspector, type PolicyDiffPayload } from "./diff_inspector.js";
 import {
@@ -263,11 +269,13 @@ function redrawCanvases(): void {
   renderMultiDayCascadeCanvas(byId<HTMLCanvasElement>("multiday-cascade-canvas"), cachedDiversions);
   renderBankAllocationRadarCanvas(byId<HTMLCanvasElement>("margin-radar-canvas"), cachedDiversions);
   renderHoldoverTimelineCanvas(byId<HTMLCanvasElement>("holdover-timeline-canvas"), cachedHoldoverLint);
+  renderCtotWindowCanvas(byId<HTMLCanvasElement>("ctot-window-canvas"), cachedCtotAtfm);
 }
 
 let cachedDiff: PolicyDiffPayload | null = null;
 let cachedDiversions: DiversionsAndCascadePayload | null = null;
 let cachedHoldoverLint: HoldoverAndLintPayload | null = null;
+let cachedCtotAtfm: CtotAtfmPayload | null = null;
 let cachedGateAlleys: GateAlleyAndTugPayload | null = null;
 let cachedSlotsAndTree: SlotComplianceAndTreePayload | null = null;
 const snapshotStore = new RehearsalSnapshotStore();
@@ -386,6 +394,7 @@ function renderAll(): void {
   renderSnapshotComparisonPanel(byId("snapshot-diff-wrap"), snapshotStore);
   renderDiversionCommandCenter(byId("diversion-command-wrap"), cachedDiversions);
   renderHoldoverAndLintPanel(byId("holdover-lint-wrap"), cachedHoldoverLint);
+  renderCtotAtfmPanel(byId("ctot-atfm-wrap"), cachedCtotAtfm);
 }
 
 async function runActivePlan(): Promise<void> {
@@ -753,6 +762,20 @@ async function init(): Promise<void> {
       );
     } catch (err) {
       setStatus(`Holdover & Lint audit failed: ${(err as Error).message}`, false);
+    }
+  });
+
+  byId("btn-run-ctot-atfm").addEventListener("click", async () => {
+    setStatus(`Auditing Eurocontrol [-5m, +10m] CTOT slot adherence & telemetry reconciliation...`);
+    try {
+      cachedCtotAtfm = (await fetchCtotAndAtfm(studioState.scenarioId)) as CtotAtfmPayload;
+      renderAll();
+      setStatus(
+        `CTOT & ATFM verified: adherence=${cachedCtotAtfm.atfm_proposal.ctot_adherence_after_pct.toFixed(1)}%, SRM revisions=${cachedCtotAtfm.atfm_proposal.srm_revisions_requested}.`,
+        cachedCtotAtfm.independent_telemetry_audit.passed,
+      );
+    } catch (err) {
+      setStatus(`CTOT & ATFM audit failed: ${(err as Error).message}`, false);
     }
   });
 

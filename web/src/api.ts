@@ -287,3 +287,11 @@ export async function fetchHoldoverAndLint(
     }),
   });
 }
+
+export async function fetchCtotAndAtfm(scenarioId: string): Promise<unknown> {
+  return fetchJson("/api/studio/ctot-atfm", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ scenario_id: scenarioId }),
+  });
+}

@@ -92,6 +92,7 @@ fn dispatch(args: &[String]) -> RwResult<()> {
         "multiday-cascade" => diag_cmds::cmd_multiday_cascade(rest),
         "holdover-lint" => diag_cmds::cmd_holdover_lint(rest),
         "verify-matrix" => diag_cmds::cmd_verification_matrix(rest),
+        "ctot-atfm" => diag_cmds::cmd_ctot_atfm(rest),
         other => Err(RwError::validation(format!(
             "unknown subcommand '{}'; run with --help",
             other
@@ -148,6 +149,7 @@ fn print_usage() {
           multiday-cascade [--scenario ID]        Analyze carryover waves & Wasserstein radar\n  \
           holdover-lint [--scenario ID] [--out F] Audit Type-IV HOT expiry & TSAT gate holds\n  \
           verify-matrix [--out F]                 Run full deep verifier & lint matrix across hub\n  \
+          ctot-atfm [--scenario ID] [--out F]     Evaluate Eurocontrol [-5m, +10m] CTOT adherence\n  \
           serve [--host H] [--port P] [--web-dir D] Launch interactive Operations Studio server",
         ENGINE_VERSION, SCHEMA_VERSION
     );

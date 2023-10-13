@@ -5,9 +5,9 @@ use rw_heathrow::{
 };
 use rw_opt::{
     analyze_multiday_cascade_propagation, compute_hot_gate_hold_mitigation,
-    evaluate_robust_margin_radar, evaluate_turnaround_compression,
+    evaluate_robust_margin_radar, evaluate_turnaround_compression, optimize_atfm_ctot_windows,
     optimize_bank_resilience_buffers, reduce_uncertainty_scenario_tree,
-    run_rolling_robust_policy, schedule_pushback_tugs, BankResilienceReport,
+    run_rolling_robust_policy, schedule_pushback_tugs, AtfmMeteringProposal, BankResilienceReport,
     DeiceHoldoverMitigationReport, MultiDayCascadeReport, PolicyWeights, RobustMarginRadarReport,
     ScenarioReductionReport, TugDispatchScheduleReport, TurnaroundCompressionReport,
 };
@@ -20,8 +20,9 @@ use rw_sim::{
 };
 use rw_verify::{
     audit_deice_floors_and_scenario_lint, audit_multiday_curfew_and_cancellations,
-    audit_stand_compatibility_and_slots, HoldoverAndLintAuditReport,
+    audit_plan_metrics_and_ctot, audit_stand_compatibility_and_slots, HoldoverAndLintAuditReport,
     MultiDayCurfewAndCancellationAudit, StandAndSlotAuditReport,
+    TelemetryMetricReconciliationAudit,
 };
 use serde::{Deserialize, Serialize};
 
@@ -194,5 +195,25 @@ pub fn handle_holdover_and_lint(raw_body: &str) -> RwResult<HoldoverAndLintPaylo
         holdover_report,
         mitigation_report,
         independent_audit,
+    })
+}
+
+#[derive(Debug, Serialize)]
+pub struct CtotAtfmPayload {
+    pub scenario_id: String,
+    pub atfm_proposal: AtfmMeteringProposal,
+    pub independent_telemetry_audit: TelemetryMetricReconciliationAudit,
+}
+
+pub fn handle_ctot_and_atfm(raw_body: &str) -> RwResult<CtotAtfmPayload> {
+    let q: DiagnosticQuery = serde_json::from_str(raw_body)
+        .map_err(|e| RwError::validation(format!("invalid query JSON: {}", e)))?;
+    let sc = load_builtin_scenario(&q.scenario_id)?;
+    let (final_plan, atfm_proposal) = optimize_atfm_ctot_windows(&sc, 0, &PolicyWeights::default())?;
+    let independent_telemetry_audit = audit_plan_metrics_and_ctot(&sc, &final_plan);
+    Ok(CtotAtfmPayload {
+        scenario_id: sc.scenario_id,
+        atfm_proposal,
+        independent_telemetry_audit,
     })
 }
