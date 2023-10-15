@@ -7,7 +7,8 @@ use rw_opt::{
     analyze_multiday_cascade_propagation, compute_hot_gate_hold_mitigation,
     evaluate_robust_margin_radar, evaluate_turnaround_compression, optimize_atfm_ctot_windows,
     optimize_bank_resilience_buffers, reduce_uncertainty_scenario_tree,
-    run_rolling_robust_policy, schedule_pushback_tugs, AtfmMeteringProposal, BankResilienceReport,
+    run_contingency_micro_rescheduler, run_rolling_robust_policy, schedule_pushback_tugs,
+    AtfmMeteringProposal, BankResilienceReport, ContingencyMicroResult,
     DeiceHoldoverMitigationReport, MultiDayCascadeReport, PolicyWeights, RobustMarginRadarReport,
     ScenarioReductionReport, TugDispatchScheduleReport, TurnaroundCompressionReport,
 };
@@ -20,8 +21,9 @@ use rw_sim::{
 };
 use rw_verify::{
     audit_deice_floors_and_scenario_lint, audit_multiday_curfew_and_cancellations,
-    audit_plan_metrics_and_ctot, audit_stand_compatibility_and_slots, HoldoverAndLintAuditReport,
-    MultiDayCurfewAndCancellationAudit, StandAndSlotAuditReport,
+    audit_plan_metrics_and_ctot, audit_stand_compatibility_and_slots,
+    run_all_eight_independent_audits, FullStandaloneVerificationReport,
+    HoldoverAndLintAuditReport, MultiDayCurfewAndCancellationAudit, StandAndSlotAuditReport,
     TelemetryMetricReconciliationAudit,
 };
 use serde::{Deserialize, Serialize};
@@ -215,5 +217,30 @@ pub fn handle_ctot_and_atfm(raw_body: &str) -> RwResult<CtotAtfmPayload> {
         scenario_id: sc.scenario_id,
         atfm_proposal,
         independent_telemetry_audit,
+    })
+}
+
+#[derive(Debug, Serialize)]
+pub struct ContingencyMicroPayload {
+    pub scenario_id: String,
+    pub micro_result: ContingencyMicroResult,
+    pub eight_axis_audit: FullStandaloneVerificationReport,
+}
+
+pub fn handle_contingency_micro(raw_body: &str) -> RwResult<ContingencyMicroPayload> {
+    let q: DiagnosticQuery = serde_json::from_str(raw_body)
+        .map_err(|e| RwError::validation(format!("invalid query JSON: {}", e)))?;
+    let sc = load_builtin_scenario(&q.scenario_id)?;
+    let win = (q.max_teams.unwrap_or(20) as i64).clamp(10, 45);
+    let micro_result = run_contingency_micro_rescheduler(&sc, 0, win)?;
+    let eight_axis_audit = run_all_eight_independent_audits(
+        &sc,
+        &micro_result.final_plan,
+        &rw_schema::SeparationRuleset::recat_heathrow_default(),
+    )?;
+    Ok(ContingencyMicroPayload {
+        scenario_id: sc.scenario_id,
+        micro_result,
+        eight_axis_audit,
     })
 }

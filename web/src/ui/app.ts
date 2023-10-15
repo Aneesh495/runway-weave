@@ -3,6 +3,7 @@ import {
   fetchAblationStudy,
   fetchBrakingAndBags,
   fetchConflictAndEmissions,
+  fetchContingencyMicro,
   fetchCtotAndAtfm,
   fetchDiversionsAndCascade,
   fetchFullStudioAnalytics,
@@ -33,6 +34,7 @@ import {
 import { renderAirportSchematic } from "../render/airport_canvas.js";
 import { renderBankAllocationRadarCanvas } from "../render/bank_allocation_radar.js";
 import { renderBendersConvergenceChart, type EpochTraceLike } from "../render/benders_convergence.js";
+import { renderContingencyPlatoonCanvas } from "../render/contingency_platoon_canvas.js";
 import { renderDelayCdfAndEquityCanvas, type AnalyticalLedgerLike } from "../render/delay_cdf_chart.js";
 import { renderHoldoverTimelineCanvas } from "../render/holdover_timeline_canvas.js";
 import { renderMultiDayCascadeCanvas } from "../render/multi_day_cascade_canvas.js";
@@ -77,6 +79,10 @@ import {
   type WinterCampaignPayload,
 } from "./campaign_explorer.js";
 import { renderComparePanel, renderPortfolioCard } from "./compare_panel.js";
+import {
+  renderContingencySandboxPanel,
+  type ContingencyMicroPayload,
+} from "./contingency_sandbox.js";
 import { renderCrewAndBaggagePanel, type BrakingAndBagsPayload } from "./crew_baggage_panel.js";
 import {
   renderCtotAtfmPanel,
@@ -270,12 +276,17 @@ function redrawCanvases(): void {
   renderBankAllocationRadarCanvas(byId<HTMLCanvasElement>("margin-radar-canvas"), cachedDiversions);
   renderHoldoverTimelineCanvas(byId<HTMLCanvasElement>("holdover-timeline-canvas"), cachedHoldoverLint);
   renderCtotWindowCanvas(byId<HTMLCanvasElement>("ctot-window-canvas"), cachedCtotAtfm);
+  renderContingencyPlatoonCanvas(
+    byId<HTMLCanvasElement>("contingency-platoon-canvas"),
+    cachedContingencyMicro,
+  );
 }
 
 let cachedDiff: PolicyDiffPayload | null = null;
 let cachedDiversions: DiversionsAndCascadePayload | null = null;
 let cachedHoldoverLint: HoldoverAndLintPayload | null = null;
 let cachedCtotAtfm: CtotAtfmPayload | null = null;
+let cachedContingencyMicro: ContingencyMicroPayload | null = null;
 let cachedGateAlleys: GateAlleyAndTugPayload | null = null;
 let cachedSlotsAndTree: SlotComplianceAndTreePayload | null = null;
 const snapshotStore = new RehearsalSnapshotStore();
@@ -395,6 +406,7 @@ function renderAll(): void {
   renderDiversionCommandCenter(byId("diversion-command-wrap"), cachedDiversions);
   renderHoldoverAndLintPanel(byId("holdover-lint-wrap"), cachedHoldoverLint);
   renderCtotAtfmPanel(byId("ctot-atfm-wrap"), cachedCtotAtfm);
+  renderContingencySandboxPanel(byId("contingency-micro-wrap"), cachedContingencyMicro);
 }
 
 async function runActivePlan(): Promise<void> {
@@ -776,6 +788,20 @@ async function init(): Promise<void> {
       );
     } catch (err) {
       setStatus(`CTOT & ATFM audit failed: ${(err as Error).message}`, false);
+    }
+  });
+
+  byId("btn-run-contingency-micro").addEventListener("click", async () => {
+    setStatus(`Running wake-platoon micro-rescheduler & 8-axis independent verification...`);
+    try {
+      cachedContingencyMicro = (await fetchContingencyMicro(studioState.scenarioId, 20)) as ContingencyMicroPayload;
+      renderAll();
+      setStatus(
+        `Wake platoon & 8-axis audit complete: passed=${cachedContingencyMicro.eight_axis_audit.all_eight_axes_passed}, swaps=${cachedContingencyMicro.micro_result.smoothed_swaps_count}.`,
+        cachedContingencyMicro.eight_axis_audit.all_eight_axes_passed,
+      );
+    } catch (err) {
+      setStatus(`Wake platoon audit failed: ${(err as Error).message}`, false);
     }
   });
 

@@ -6,6 +6,7 @@ pub mod baselines;
 pub mod benders_cuts;
 pub mod branch_scenario_gen;
 pub mod column_gen;
+pub mod contingency_rescheduler;
 pub mod cost;
 pub mod counterfactual;
 pub mod crew_and_bag_recourse;
@@ -45,6 +46,7 @@ pub use branch_scenario_gen::{
     reduce_uncertainty_scenario_tree, MomentMatchedBranchSummary, ScenarioReductionReport,
 };
 pub use column_gen::{compute_slot_shadow_prices, BucketShadowPrice, DualPriceReport};
+pub use contingency_rescheduler::{run_contingency_micro_rescheduler, ContingencyMicroResult};
 pub use cost::PolicyWeights;
 pub use counterfactual::{
     evaluate_plan_on_heldout_branch, run_matched_policy_suite, ComparisonSuiteResult,

@@ -448,5 +448,21 @@ mod tests {
             rw_schema::calibration::IataSeason::Winter,
         );
         assert!(deep.verification_passed);
+
+        let eight = crate::standalone_cli_audit::run_all_eight_independent_audits(
+            &bundle.scenario,
+            &bundle.plans[0],
+            &pinned,
+        )
+        .unwrap();
+        assert!(eight.all_eight_axes_passed, "8-axis failure: {:?}", eight.axis_lines);
+        assert_eq!(eight.axis_lines.len(), 8);
+
+        let non_ant = crate::progressive_hedging_audit::verify_multi_branch_non_anticipativity(
+            &bundle.scenario,
+            &[bundle.plans[0].clone(), bundle.plans[0].clone()],
+            SimInstant::from_hms(0, 8, 30, 0),
+        );
+        assert!(non_ant.passed);
     }
 }

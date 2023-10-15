@@ -295,3 +295,11 @@ export async function fetchCtotAndAtfm(scenarioId: string): Promise<unknown> {
     body: JSON.stringify({ scenario_id: scenarioId }),
   });
 }
+
+export async function fetchContingencyMicro(scenarioId: string, windowMins = 20): Promise<unknown> {
+  return fetchJson("/api/studio/contingency-micro", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ scenario_id: scenarioId, max_teams: windowMins }),
+  });
+}

@@ -93,6 +93,8 @@ fn dispatch(args: &[String]) -> RwResult<()> {
         "holdover-lint" => diag_cmds::cmd_holdover_lint(rest),
         "verify-matrix" => diag_cmds::cmd_verification_matrix(rest),
         "ctot-atfm" => diag_cmds::cmd_ctot_atfm(rest),
+        "contingency-micro" => diag_cmds::cmd_contingency_micro(rest),
+        "eight-axis-audit" => diag_cmds::cmd_eight_axis_audit(rest),
         other => Err(RwError::validation(format!(
             "unknown subcommand '{}'; run with --help",
             other
@@ -150,6 +152,8 @@ fn print_usage() {
           holdover-lint [--scenario ID] [--out F] Audit Type-IV HOT expiry & TSAT gate holds\n  \
           verify-matrix [--out F]                 Run full deep verifier & lint matrix across hub\n  \
           ctot-atfm [--scenario ID] [--out F]     Evaluate Eurocontrol [-5m, +10m] CTOT adherence\n  \
+          contingency-micro [--scenario ID]       Run wake-platoon burst cadence smoother\n  \
+          eight-axis-audit [--scenario ID]        Execute all 8 orthogonal verification checkers\n  \
           serve [--host H] [--port P] [--web-dir D] Launch interactive Operations Studio server",
         ENGINE_VERSION, SCHEMA_VERSION
     );

@@ -18,6 +18,7 @@ pub mod resource_check;
 pub mod runway_check;
 pub mod stand_alley_audit;
 pub mod stand_and_respite_check;
+pub mod standalone_cli_audit;
 pub mod wave_invariants;
 
 pub use acdm_and_sid_check::{verify_acdm_milestones_from_assignments, AcdmVerificationReport};
@@ -58,4 +59,7 @@ pub use resource_check::verify_resources_and_curfew;
 pub use runway_check::verify_runway_clearances;
 pub use stand_alley_audit::{audit_stand_compatibility_and_slots, StandAndSlotAuditReport};
 pub use stand_and_respite_check::{audit_stands_deicing_and_transitions, StandAndRespiteAudit};
+pub use standalone_cli_audit::{
+    run_all_eight_independent_audits, FullStandaloneVerificationReport,
+};
 pub use wave_invariants::{audit_wave_capacity_and_epoch_monotonicity, WaveInvariantAudit};
