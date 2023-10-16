@@ -14,10 +14,10 @@ use rw_opt::{
 };
 use rw_schema::{RwError, RwResult};
 use rw_sim::{
-    analyze_slot_conflict_graph, compute_emission_and_noise_dispersion,
+    analyze_slot_conflict_graph, build_deice_pad_telemetry, compute_emission_and_noise_dispersion,
     coordinate_holding_diversions, evaluate_type_iv_holdover_timers,
-    simulate_gate_alley_conflicts, DiversionNetworkDispatchReport, EmissionDispersionReport,
-    GateConflictSimReport, HoldoverExpiryReport, SlotConflictGraphReport,
+    simulate_gate_alley_conflicts, DeicePadTelemetryReport, DiversionNetworkDispatchReport,
+    EmissionDispersionReport, GateConflictSimReport, HoldoverExpiryReport, SlotConflictGraphReport,
 };
 use rw_verify::{
     audit_deice_floors_and_scenario_lint, audit_multiday_curfew_and_cancellations,
@@ -178,6 +178,7 @@ pub struct HoldoverQuery {
 pub struct HoldoverAndLintPayload {
     pub scenario_id: String,
     pub holdover_report: HoldoverExpiryReport,
+    pub pad_telemetry: DeicePadTelemetryReport,
     pub mitigation_report: DeiceHoldoverMitigationReport,
     pub independent_audit: HoldoverAndLintAuditReport,
 }
@@ -190,11 +191,13 @@ pub fn handle_holdover_and_lint(raw_body: &str) -> RwResult<HoldoverAndLintPaylo
     let reg = q.regime.unwrap_or(WinterPrecipRegime::ModerateSnow);
     let oat = q.oat_celsius.unwrap_or(-3);
     let holdover_report = evaluate_type_iv_holdover_timers(&sc, &rob, reg, oat)?;
+    let pad_telemetry = build_deice_pad_telemetry(&sc, &rob)?;
     let mitigation_report = compute_hot_gate_hold_mitigation(&sc, &rob, reg, oat)?;
     let independent_audit = audit_deice_floors_and_scenario_lint(&sc, &rob);
     Ok(HoldoverAndLintPayload {
         scenario_id: sc.scenario_id,
         holdover_report,
+        pad_telemetry,
         mitigation_report,
         independent_audit,
     })

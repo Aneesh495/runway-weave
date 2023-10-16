@@ -35,6 +35,10 @@ import { renderAirportSchematic } from "../render/airport_canvas.js";
 import { renderBankAllocationRadarCanvas } from "../render/bank_allocation_radar.js";
 import { renderBendersConvergenceChart, type EpochTraceLike } from "../render/benders_convergence.js";
 import { renderContingencyPlatoonCanvas } from "../render/contingency_platoon_canvas.js";
+import {
+  renderDeicePadTelemetryCanvas,
+  type DeicePadTelemetryPayload,
+} from "../render/deice_pad_chart.js";
 import { renderDelayCdfAndEquityCanvas, type AnalyticalLedgerLike } from "../render/delay_cdf_chart.js";
 import { renderHoldoverTimelineCanvas } from "../render/holdover_timeline_canvas.js";
 import { renderMultiDayCascadeCanvas } from "../render/multi_day_cascade_canvas.js";
@@ -115,6 +119,7 @@ import {
   type CrossScenarioReliabilityPayload,
   type PrintableBriefingPayload,
 } from "./telemetry_export_modal.js";
+import { renderTelemetryJsonExplorer } from "./telemetry_json_explorer.js";
 import { downloadAuditBundle, renderVerifierPanel } from "./verifier_panel.js";
 
 function byId<T extends HTMLElement>(id: string): T {
@@ -275,6 +280,10 @@ function redrawCanvases(): void {
   renderMultiDayCascadeCanvas(byId<HTMLCanvasElement>("multiday-cascade-canvas"), cachedDiversions);
   renderBankAllocationRadarCanvas(byId<HTMLCanvasElement>("margin-radar-canvas"), cachedDiversions);
   renderHoldoverTimelineCanvas(byId<HTMLCanvasElement>("holdover-timeline-canvas"), cachedHoldoverLint);
+  renderDeicePadTelemetryCanvas(
+    byId<HTMLCanvasElement>("deice-pad-canvas"),
+    (cachedHoldoverLint as { pad_telemetry?: DeicePadTelemetryPayload } | null)?.pad_telemetry ?? null,
+  );
   renderCtotWindowCanvas(byId<HTMLCanvasElement>("ctot-window-canvas"), cachedCtotAtfm);
   renderContingencyPlatoonCanvas(
     byId<HTMLCanvasElement>("contingency-platoon-canvas"),
@@ -407,6 +416,7 @@ function renderAll(): void {
   renderHoldoverAndLintPanel(byId("holdover-lint-wrap"), cachedHoldoverLint);
   renderCtotAtfmPanel(byId("ctot-atfm-wrap"), cachedCtotAtfm);
   renderContingencySandboxPanel(byId("contingency-micro-wrap"), cachedContingencyMicro);
+  renderTelemetryJsonExplorer(byId("telemetry-json-wrap"), sc, plan);
 }
 
 async function runActivePlan(): Promise<void> {

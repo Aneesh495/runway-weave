@@ -3,6 +3,7 @@ pub mod baggage_transfer;
 pub mod checkpoint;
 pub mod crew_legality;
 pub mod ctot_compliance_sim;
+pub mod deice_pad_telemetry;
 pub mod diversion_coordinator;
 pub mod diversion_model;
 pub mod emission_dispersion;
@@ -41,6 +42,9 @@ pub use crew_legality::{
 };
 pub use ctot_compliance_sim::{
     evaluate_ctot_slot_compliance, AtfmCtotComplianceReport, CtotDepartureRecord,
+};
+pub use deice_pad_telemetry::{
+    build_deice_pad_telemetry, DeicePadTelemetryReport, DeicePadTimeBin,
 };
 pub use diversion_coordinator::{
     coordinate_holding_diversions, CoordinatedDiversionOrder, DiversionNetworkDispatchReport,

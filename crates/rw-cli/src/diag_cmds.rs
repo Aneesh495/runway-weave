@@ -9,7 +9,7 @@ use rw_opt::{
 };
 use rw_schema::{RwError, RwResult};
 use rw_sim::{
-    analyze_slot_conflict_graph, compute_emission_and_noise_dispersion,
+    analyze_slot_conflict_graph, build_deice_pad_telemetry, compute_emission_and_noise_dispersion,
     coordinate_holding_diversions, evaluate_type_iv_holdover_timers,
     simulate_gate_alley_conflicts, write_bytes_atomic,
 };
@@ -119,8 +119,9 @@ pub fn cmd_holdover_lint(args: &[String]) -> RwResult<()> {
     let sc = load_builtin_scenario(sc_id)?;
     let rob = run_rolling_robust_policy(&sc, 0, &PolicyWeights::default())?;
     let hot = evaluate_type_iv_holdover_timers(&sc, &rob, WinterPrecipRegime::ModerateSnow, -3)?;
+    let pad = build_deice_pad_telemetry(&sc, &rob)?;
     let mit = compute_hot_gate_hold_mitigation(&sc, &rob, WinterPrecipRegime::ModerateSnow, -3)?;
-    emit_json(&(hot, mit), flag_val(args, "--out"))
+    emit_json(&(hot, pad, mit), flag_val(args, "--out"))
 }
 
 pub fn cmd_verification_matrix(args: &[String]) -> RwResult<()> {
