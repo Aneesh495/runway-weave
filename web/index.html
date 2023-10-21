@@ -51,6 +51,7 @@
 
     <main id="app-root" class="workspace">
       <section id="tab-operations" class="tab-panel active">
+        <div id="network-health-ticker" class="kpi-mini-row"></div>
         <div class="kpi-strip" id="kpi-strip"></div>
 
         <div class="ops-grid">
@@ -178,9 +179,10 @@
         </div>
         <div class="card">
           <div class="card-header">
-            <h2>Rolling-Horizon Master LB vs Incumbent UB Convergence</h2>
+            <h2>Rolling-Horizon Master LB vs Incumbent UB Convergence &amp; Carrier Fairness Lorenz</h2>
           </div>
           <canvas id="benders-canvas" width="1280" height="220"></canvas>
+          <canvas id="lorenz-canvas" width="1280" height="215"></canvas>
         </div>
         <div class="card">
           <div class="card-header">

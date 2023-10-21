@@ -40,6 +40,7 @@ import {
   type DeicePadTelemetryPayload,
 } from "../render/deice_pad_chart.js";
 import { renderDelayCdfAndEquityCanvas, type AnalyticalLedgerLike } from "../render/delay_cdf_chart.js";
+import { renderCarrierEquityLorenzCanvas } from "../render/equity_lorenz_canvas.js";
 import { renderHoldoverTimelineCanvas } from "../render/holdover_timeline_canvas.js";
 import { renderMultiDayCascadeCanvas } from "../render/multi_day_cascade_canvas.js";
 import { renderNoiseRespiteMap } from "../render/noise_respite_map.js";
@@ -103,6 +104,7 @@ import { renderEmissionsAndNoisePanel, type EmissionsAndCorridorPayload } from "
 import { renderGateAlleyInspector, type GateAlleyAndTugPayload } from "./gate_alley_inspector.js";
 import { installKeyboardShortcuts } from "./help_shortcuts.js";
 import { renderHoldoverAndLintPanel, type HoldoverAndLintPayload } from "./holdover_and_lint_panel.js";
+import { renderNetworkHealthTicker } from "./network_health_ticker.js";
 import { renderSlotSeriesCompliancePanel, type SlotComplianceAndTreePayload } from "./slot_series_compliance.js";
 import { renderEventLog, renderKpiStrip, renderOpsBoard } from "./ops_board.js";
 import { renderPaxAndTailPanels } from "./pax_tail_inspector.js";
@@ -256,6 +258,10 @@ function redrawCanvases(): void {
   );
   const traces = (studioState.plan as unknown as { epoch_traces?: EpochTraceLike[] }).epoch_traces ?? [];
   renderBendersConvergenceChart(byId<HTMLCanvasElement>("benders-canvas"), traces);
+  renderCarrierEquityLorenzCanvas(
+    byId<HTMLCanvasElement>("lorenz-canvas"),
+    (cachedPlaybook?.analytical_ledger as AnalyticalLedgerLike | undefined) ?? null,
+  );
   renderAirfieldTacticalMap(
     byId<HTMLCanvasElement>("airfield-tactical-canvas"),
     studioState.scenario,
@@ -367,6 +373,8 @@ function renderAll(): void {
     setStatus(`Browser sanity check caught issue: ${browserCheck.failures.join("; ")}`, false);
   }
 
+  const clientGolden = runClientGoldenSelfTest(sc, plan);
+  renderNetworkHealthTicker(byId("network-health-ticker"), sc, plan, ver, clientGolden);
   renderKpiStrip(byId("kpi-strip"), plan);
   redrawCanvases();
   renderPlaybackBar();

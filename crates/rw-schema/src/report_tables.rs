@@ -54,6 +54,71 @@ pub fn format_policy_comparison_table(plans: &[SchedulePlan]) -> String {
     out
 }
 
+/// Formats passenger connection transfer outcomes (`saved` vs `missed`) as CSV rows.
+pub fn format_connection_outcomes_csv(plan: &SchedulePlan) -> String {
+    let mut csv = String::from(
+        "connection_id,inbound_flight_id,outbound_flight_id,passengers,available_secs,required_mct_secs,saved,recourse_cost\n",
+    );
+    for c in &plan.connection_outcomes {
+        csv.push_str(&format!(
+            "{},{},{},{},{},{},{},{}\n",
+            c.connection_id,
+            c.inbound_flight_id,
+            c.outbound_flight_id,
+            c.passenger_count,
+            c.available_transfer_secs,
+            c.required_mct_secs,
+            c.saved,
+            c.recourse_cost
+        ));
+    }
+    csv
+}
+
+/// Formats carrier equity breakdown rows from a PlanAnalyticalLedger into deterministic CSV.
+pub fn format_carrier_ledger_csv(ledger: &crate::metrics_algebra::PlanAnalyticalLedger) -> String {
+    let mut csv = String::from(
+        "carrier_code,scheduled,completed,cancelled,frozen,churned,mean_delay_mins,p95_delay_mins,otp15_rate,delay_share_pct,slot_share_pct\n",
+    );
+    for row in &ledger.fairness.carriers {
+        csv.push_str(&format!(
+            "{},{},{},{},{},{},{:.2},{:.2},{:.4},{:.2},{:.2}\n",
+            row.carrier_code,
+            row.scheduled_movements,
+            row.completed_movements,
+            row.cancelled_movements,
+            row.frozen_movements,
+            row.churned_movements,
+            row.mean_delay_mins,
+            row.p95_delay_mins,
+            row.otp15_rate,
+            row.delay_share_pct,
+            row.slot_share_pct
+        ));
+    }
+    csv
+}
+
+/// Formats bank wave connection-survival rollup rows as Markdown table text.
+pub fn format_bank_waves_markdown(ledger: &crate::metrics_algebra::PlanAnalyticalLedger) -> String {
+    let mut md = String::from(
+        "| Wave ID | Ops | Completed | OTP15 | Saved Pax | Missed Pax | Survival |\n|---|---:|---:|---:|---:|---:|---:|\n",
+    );
+    for w in &ledger.bank_waves {
+        md.push_str(&format!(
+            "| {} | {} | {} | {:.1}% | {} | {} | {:.1}% |\n",
+            w.wave_id,
+            w.movement_count,
+            w.completed_count,
+            w.otp15_rate * 100.0,
+            w.saved_pax,
+            w.missed_pax,
+            w.connection_survival_rate * 100.0
+        ));
+    }
+    md
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
