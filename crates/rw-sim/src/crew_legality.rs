@@ -94,10 +94,6 @@ pub fn evaluate_crew_duty_legality(
             continue;
         }
 
-        // Base pre-flight report + inbound sector length + ground turnaround + outbound sector estimate.
-        let prior_sector_secs: i64 = if in_f.is_long_haul { 25_200 } else { 7_200 };
-        let outbound_sector_secs: i64 = if out_f.is_long_haul { 27_000 } else { 7_200 };
-        let report_prep_secs: i64 = 3_600;
         let ground_span = out_a
             .in_or_out_block_time
             .diff_secs(in_a.in_or_out_block_time)
@@ -107,17 +103,17 @@ pub fn evaluate_crew_duty_legality(
         } else {
             0
         };
-        let cumulative = report_prep_secs
-            + prior_sector_secs
-            + ground_span
-            + deice_wait
-            + outbound_sector_secs
-            + out_a.delay_secs.max(0);
-
-        let limit = if in_f.is_long_haul || out_f.is_long_haul {
-            ftl.max_longhaul_fdp_secs
+        // Short-haul crews fly both inbound + outbound in one FDP; long-haul crews change at the hub.
+        let (cumulative, limit) = if in_f.is_long_haul || out_f.is_long_haul {
+            let outbound_leg = if out_f.is_long_haul { 32_400 } else { 7_200 };
+            (3_600 + deice_wait + outbound_leg + out_a.delay_secs.max(0), ftl.max_longhaul_fdp_secs)
         } else {
-            ftl.max_shorthaul_fdp_secs
+            let inbound_leg = 5_400i64;
+            let outbound_leg = 5_400i64;
+            (
+                3_600 + inbound_leg + ground_span + deice_wait + outbound_leg + out_a.delay_secs.max(0),
+                ftl.max_shorthaul_fdp_secs,
+            )
         };
         let margin = limit - cumulative;
         let breached = margin < 0;

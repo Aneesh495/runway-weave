@@ -98,18 +98,19 @@ pub fn audit_crew_and_baggage_invariants(
             ));
         }
 
-        let prior_sector: i64 = if in_f.is_long_haul { 25_200 } else { 7_200 };
-        let next_sector: i64 = if out_f.is_long_haul { 27_000 } else { 7_200 };
         let deice = if out_f.kind == MovementKind::Departure {
             out_a.deicing_secs
         } else {
             0
         };
-        let cumulative_fdp = 3_600 + prior_sector + ground_span + deice + next_sector + out_a.delay_secs.max(0);
-        let limit = if in_f.is_long_haul || out_f.is_long_haul {
-            max_longhaul_fdp_secs
+        let (cumulative_fdp, limit) = if in_f.is_long_haul || out_f.is_long_haul {
+            let outbound_leg = if out_f.is_long_haul { 32_400 } else { 7_200 };
+            (3_600 + deice + outbound_leg + out_a.delay_secs.max(0), max_longhaul_fdp_secs)
         } else {
-            max_shorthaul_fdp_secs
+            (
+                3_600 + 5_400 + ground_span + deice + 5_400 + out_a.delay_secs.max(0),
+                max_shorthaul_fdp_secs,
+            )
         };
         if cumulative_fdp > limit {
             fdp_breaches += 1;
