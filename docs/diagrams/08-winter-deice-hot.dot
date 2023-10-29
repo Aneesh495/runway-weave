@@ -1,0 +1,17 @@
+digraph WinterDeiceHot {
+  rankdir=LR;
+  node [shape=box, style="rounded,filled", fillcolor="#121b2b", color="#38bdf8", fontcolor="#e6eef8", fontname="Helvetica"];
+  edge [color="#93a7c3", fontname="Helvetica", fontsize=10];
+
+  gate [label="Contact / Remote Gate\nOption: Engine-Off TSAT Hold"];
+  alley [label="Pushback Alley Contention Zone\nMax Concurrent Pushbacks + Tug Fleet"];
+  pad [label="Remote De-Icing Pad Complex\nType-I Thermal + Type-IV Anti-Ice\nQueue Surge Capacity Check"];
+  hot [label="SAE Type-IV Holdover Validity\nLight Snow 45m | Mod Snow 25m | Ice Rain 15m"];
+  ret [label="Takeoff Clearance & WET/ICY ROT\nBraking Multiplier vs Missed RET Exit"];
+
+  gate -> alley [label="Release"];
+  alley -> pad;
+  pad -> hot [label="Glycol Timer Starts"];
+  hot -> ret [label="Valid Window"];
+  hot -> pad [style=dashed, color="#ef4444", label="Expired -> Re-Treat"];
+}

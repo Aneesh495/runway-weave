@@ -1,0 +1,18 @@
+digraph HeathrowAlternation {
+  rankdir=TB;
+  node [shape=box, style="rounded,filled", fillcolor="#121b2b", color="#38bdf8", fontcolor="#e6eef8", fontname="Helvetica"];
+  edge [color="#93a7c3", fontname="Helvetica", fontsize=10];
+
+  flow [label="Prevailing Wind / Met Configuration"];
+  west [label="Westerly Segregated Mode (73% yr)\n06:00-15:00 Even Day: 27R Arr / 27L Dep\n15:00-23:00 Switch: 27L Arr / 27R Dep"];
+  east [label="Easterly Non-Alternating (Cranford)\n09L Arr Only / 09R Dep Only\n+ 35s Dependent Parallel Stagger"];
+  close [label="Runway Closure Event\n(Opposite Runway Closed -> Mixed-Mode Fallback\nWith RECAT Arr-Dep & Dep-Arr Spacing)", fillcolor="#3b1d24", color="#f59e0b"];
+  night [label="Core Night Quota (23:30-06:00)\nWeek 1-4 Rotation + 04:30 Voluntary Floor\nBanned QC/8 & QC/16 Movements"];
+
+  flow -> west [label="Westerly"];
+  flow -> east [label="Easterly"];
+  west -> close [label="Closure Injected"];
+  east -> close [label="Closure Injected"];
+  west -> night;
+  east -> night;
+}

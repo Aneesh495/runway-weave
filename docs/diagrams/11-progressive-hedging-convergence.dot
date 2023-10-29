@@ -1,0 +1,16 @@
+digraph ProgressiveHedgingConvergence {
+  rankdir=LR;
+  node [shape=box, style="rounded,filled", fillcolor="#121b2b", color="#38bdf8", fontcolor="#e6eef8", fontname="Helvetica"];
+  edge [color="#93a7c3"];
+
+  raw [label="Raw Monte-Carlo Draws (N draws)\nClosure Ext, De-Ice Surge, Wind Flip, Jitter"];
+  red [label="Moment-Matched Stratified Reduction\nK Weighted Representative Branches"];
+  ph [label="Progressive Hedging Rounds\nw_s <- w_s + rho * (t_bar - t_s)\nProbability-Weighted Consensus"];
+  na [label="Non-Anticipativity Audit\nZero Slot Drift Before Divergence t", color="#22c55e"];
+  dual [label="Lagrangian Dual Subgradient LB\nCertified Optimality Gap vs Incumbent UB"];
+
+  raw -> red;
+  red -> ph;
+  ph -> na;
+  ph -> dual;
+}

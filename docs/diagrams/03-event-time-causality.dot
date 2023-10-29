@@ -1,0 +1,18 @@
+digraph EventTimeCausality {
+  rankdir=LR;
+  node [shape=box, style="rounded,filled", fillcolor="#121b2b", color="#38bdf8", fontcolor="#e6eef8", fontname="Helvetica"];
+  edge [color="#93a7c3"];
+
+  horizon [label="Decision Epoch t"];
+  known [label="known_at <= t\n(Visible to Optimizer)"];
+  future [label="known_at > t\n(Hidden by KnownAtBarrier)"];
+  eff [label="effective_at >= known_at - skew\n(Realized Physics Applies)"];
+  freeze [label="Freeze Horizon [t, t + 1200s]\nCommitted Slots Locked"];
+  skew [label="Clock Skew Detection\neffective_at + 5s < known_at\nRejected by G01 & G05", fillcolor="#3b1d24", color="#ef4444"];
+
+  horizon -> known;
+  horizon -> future [style=dashed];
+  known -> eff;
+  eff -> freeze;
+  future -> skew [style=dotted, label="Tampered"];
+}

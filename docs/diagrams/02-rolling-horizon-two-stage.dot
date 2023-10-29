@@ -1,0 +1,19 @@
+digraph RollingHorizonTwoStage {
+  rankdir=LR;
+  node [shape=box, style="rounded,filled", fillcolor="#121b2b", color="#38bdf8", fontcolor="#e6eef8", fontname="Helvetica"];
+  edge [color="#93a7c3", fontname="Helvetica", fontsize=10];
+
+  events [label="Known Events (known_at <= t)\nClosures, Wind Flips, De-Ice Surges,\nEffective Inbound Jitter"];
+  freezes [label="Committed Slot Locks\nFlights inside Freeze Horizon (20m)\nImmutable Runway + Time"];
+  master [label="Stage 1: Day Master Allocator\n(Connection Value, Bank Hold Targets,\nTail Swap Criticality, Churn Dual)", fillcolor="#16354d", color="#22c55e"];
+  local [label="Stage 2: Local Slot Scheduler\n(10m Chronological Buckets,\nRECAT Pairwise Separation, Mixed Fallback)"];
+  simtree [label="Explicit Training Branch Tree\nEvaluate E[Cost] + lambda*CVaR95\n(Delay, Missed Pax, Cancel, Fairness)"];
+  verify [label="Independent rw-verify Audit\nPointwise Physical & Causal Check", color="#a855f7"];
+
+  events -> master;
+  freezes -> local;
+  master -> local;
+  local -> simtree;
+  simtree -> master [style=dashed, label="Churn Dual Update"];
+  local -> verify;
+}

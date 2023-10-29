@@ -1,0 +1,17 @@
+digraph NightQuotaCycle {
+  rankdir=TB;
+  node [shape=box, style="rounded,filled", fillcolor="#121b2b", color="#38bdf8", fontcolor="#e6eef8", fontname="Helvetica"];
+  edge [color="#93a7c3"];
+
+  window [label="Core Night Period (23:30 - 06:00 UTC)\nDaily Movement Cap + QC Budget Ceiling"];
+  qc [label="Quota Count Weights (milli-QC)\nQC/0.25 (250) .. QC/4 (4000)\nQC/8 & QC/16 Strictly Banned"];
+  cycle [label="4-Week Night Alternation\nWeek 1: West North | Week 2: East North\nWeek 3: West South | Week 4: East South"];
+  shoulder [label="Early Morning Shoulder\nVoluntary Curb 04:30 UTC"];
+  ledger [label="NightQuotaLedger\nAudited by rw-verify Axis 5", color="#22c55e"];
+
+  window -> qc;
+  window -> cycle;
+  window -> shoulder;
+  qc -> ledger;
+  cycle -> ledger;
+}

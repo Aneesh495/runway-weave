@@ -1,0 +1,16 @@
+digraph HoldingStacksAndSid {
+  rankdir=LR;
+  node [shape=box, style="rounded,filled", fillcolor="#121b2b", color="#38bdf8", fontcolor="#e6eef8", fontname="Helvetica"];
+  edge [color="#93a7c3"];
+
+  stacks [label="4 Heathrow Corner-Post Stacks\nBNN (NW) | LAM (NE)\nOCK (SW) | BIG (SE)\nMax Stack Levels = 9"];
+  mit [label="En-Route Miles-in-Trail (MIT)\nAirborne Linear Absorption"];
+  div [label="Hold Fuel Exhaustion Cutoff\nDivert Code-F: LGW / STN / MAN / CDG / BRU", fillcolor="#3b1d24", color="#f59e0b"];
+  app [label="Final Approach & RETs\n27R (N4-N6) / 27L (S4-S6)"];
+  sid [label="6 Standard Instrument Departures (SIDs)\nCOMPTON / DETLING / BROOKMANS\nDIVERGENT Pairs Cut Medium Sep", color="#22c55e"];
+
+  stacks -> app [label="Cleared Sequence"];
+  mit -> stacks;
+  stacks -> div [label="Queue > Threshold"];
+  app -> sid [style=dashed, label="Mixed Fallback"];
+}

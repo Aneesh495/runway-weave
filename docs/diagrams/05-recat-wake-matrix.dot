@@ -1,0 +1,20 @@
+digraph RecatWakeMatrix {
+  rankdir=LR;
+  node [shape=box, style="rounded,filled", fillcolor="#121b2b", color="#38bdf8", fontcolor="#e6eef8", fontname="Helvetica"];
+  edge [color="#93a7c3"];
+
+  sh [label="SuperHeavy (A388)\nOcc Arr 58s / Dep 52s"];
+  uh [label="UpperHeavy (B77W/B744)\nOcc Arr 52s / Dep 48s"];
+  lh [label="LowerHeavy (B789/A333)\nOcc Arr 48s / Dep 45s"];
+  um [label="UpperMedium (A321/B738)\nOcc Arr 44s / Dep 40s"];
+  lm [label="LowerMedium (A320/A319)\nOcc Arr 42s / Dep 38s"];
+  lt [label="Light (E190/Regional)\nOcc Arr 38s / Dep 34s"];
+
+  sh -> uh [label="115s"];
+  sh -> um [label="145s Vortex Floor"];
+  sh -> lt [label="175s"];
+  uh -> um [label="120s"];
+  lh -> lm [label="115s"];
+  um -> lm [label="82s"];
+  lm -> sh [label="65s (Vortex Clears Fast)"];
+}

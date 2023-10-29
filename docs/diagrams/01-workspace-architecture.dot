@@ -1,0 +1,35 @@
+digraph WorkspaceArchitecture {
+  rankdir=TB;
+  node [shape=box, style="rounded,filled", fillcolor="#121b2b", color="#38bdf8", fontcolor="#e6eef8", fontname="Helvetica"];
+  edge [color="#93a7c3", fontname="Helvetica", fontsize=10];
+
+  schema [label="rw-schema\n(Data Contracts, SimInstant, RECAT Matrix,\nScenarioBuilder, RehearsalSnapshots, CSV)"];
+  heathrow [label="rw-heathrow\n(EGLL Rulebook, UK CAA 2019-2025 Priors,\nStand & RET Topology, Diversion Network, HOT)"];
+  sim [label="rw-sim\n(Event-Time Engine, Holding Stacks, Baggage,\nCrew FTL, Alley Lockouts, ROT/CO2/NOx)"];
+  opt [label="rw-opt\n(ExactWindow B&B, Rolling Stochastic Robust,\nProgressive Hedging, Dual LB, ALNS, CTOT)"];
+  verify [label="rw-verify (INDEPENDENT)\n(0 dep on rw-opt/rw-sim: Clearances,\nICAO Matrix, Neg Controls, 8-Axis Audit)"];
+  accept [label="rw-acceptance\n(Gates G01-G06, Portfolio Demo,\nAblation, Campaigns, Reliability Ledger)"];
+  server [label="rw-server\n(tiny_http REST Studio API + Static Server)"];
+  cli [label="runway-weave-cli\n(doctor, acceptance, portfolio-demo,\nverify, neg-controls, serve, diagnostics)"];
+  web [label="web/src (TypeScript Studio)\n(14 HTML5 Canvases, Playbook, Client Verifier)", fillcolor="#13293d", color="#22c55e"];
+
+  heathrow -> schema;
+  sim -> schema;
+  sim -> heathrow;
+  opt -> schema;
+  opt -> heathrow;
+  opt -> sim;
+  verify -> schema;
+  accept -> schema;
+  accept -> heathrow;
+  accept -> sim;
+  accept -> opt;
+  accept -> verify;
+  server -> accept;
+  server -> opt;
+  server -> sim;
+  server -> verify;
+  cli -> accept;
+  cli -> server;
+  web -> server [style=dashed, label="HTTP JSON"];
+}

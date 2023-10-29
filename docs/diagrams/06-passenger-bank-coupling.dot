@@ -1,0 +1,17 @@
+digraph PassengerBankCoupling {
+  rankdir=LR;
+  node [shape=box, style="rounded,filled", fillcolor="#121b2b", color="#38bdf8", fontcolor="#e6eef8", fontname="Helvetica"];
+  edge [color="#93a7c3", fontname="Helvetica", fontsize=10];
+
+  inb [label="Inbound Wave (JFK/SIN/DXB)\nTouchdown -> Taxi-In -> In-Block"];
+  mct [label="Terminal MCT Matrix (49 Pairs)\nT5A->T5A: 3600s\nCross-CTA T5->T3: 5400s"];
+  bag [label="Baggage Sortation Corridors\nT5 TTS Tunnel: 2280s\nCross-Airfield Tug: 3180s"];
+  outb [label="Outbound Wave Hold Check\nMaster Allocator vs Punctuality-Only\nProtected Lifelines (EDI/GLA/MAN)"];
+  ftl [label="UK CAA / EASA ORO.FTL\nFDP Remaining Margin Check"];
+
+  inb -> mct;
+  inb -> bag;
+  mct -> outb [label="Rescue Decision"];
+  bag -> outb [label="Avoid Shortship"];
+  outb -> ftl [label="Verify Crew Legal"];
+}

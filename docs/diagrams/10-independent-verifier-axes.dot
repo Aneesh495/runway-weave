@@ -1,0 +1,26 @@
+digraph IndependentVerifierAxes {
+  rankdir=TB;
+  node [shape=box, style="rounded,filled", fillcolor="#121b2b", color="#a855f7", fontcolor="#e6eef8", fontname="Helvetica"];
+  edge [color="#93a7c3"];
+
+  bundle [label="Input: ScenarioBundle + SchedulePlan + Pinned RECAT Floor", fillcolor="#162235", color="#38bdf8"];
+  a1 [label="Axis 1: Physical Clearances, Closures, Alternation, KnownAt"];
+  a2 [label="Axis 2: All 144 ICAO Matrix Cells & Vortex Asymmetry"];
+  a3 [label="Axis 3: Tail Conservation, Crew FTL & Baggage Cutoffs"];
+  a4 [label="Axis 4: Concourse Capacity & 80/20 Slot Protection"];
+  a5 [label="Axis 5: Night QC Banned Classes & Domestic Lifelines"];
+  a6 [label="Axis 6: De-Ice Treatment Floors & Deep Scenario Lint"];
+  a7 [label="Axis 7: Raw Telemetry Metric Reconciliation & CTOT"];
+  a8 [label="Axis 8: RWTRC01 Deterministic Roundtrip & SHA-256 Seal"];
+  neg [label="Adversarial Negative Controls (5 Core + 9 Extended Rehashed)", fillcolor="#3b1d24", color="#ef4444"];
+
+  bundle -> a1;
+  bundle -> a2;
+  bundle -> a3;
+  bundle -> a4;
+  bundle -> a5;
+  bundle -> a6;
+  bundle -> a7;
+  bundle -> a8;
+  neg -> a1 [style=dashed, label="Must Reject"];
+}

@@ -1,0 +1,16 @@
+digraph StudioReplayPipeline {
+  rankdir=LR;
+  node [shape=box, style="rounded,filled", fillcolor="#121b2b", color="#38bdf8", fontcolor="#e6eef8", fontname="Helvetica"];
+  edge [color="#93a7c3"];
+
+  cli [label="runway-weave serve\n(tiny_http Zero-Daemon API)"];
+  routes [label="REST API Routes\n/api/run, /api/compare, /api/portfolio-demo,\n/api/studio/* (Playbook, HOT, CTOT, Diversions)"];
+  ui [label="TypeScript Studio (web/src)\n6 Tabs + 14 Live HTML5 Canvases\nSnapshot Diffs & Scenario Wizard"];
+  clientver [label="Browser Golden Self-Test\nZero Server Trust Client Audit", color="#22c55e"];
+  export [label="Export Artifacts\nRWTRC01 Compact Binary, NDJSON, CSV,\nStandalone HTML/Markdown Briefings"];
+
+  cli -> routes;
+  routes -> ui;
+  ui -> clientver;
+  routes -> export;
+}
