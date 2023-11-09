@@ -172,6 +172,14 @@ fn dispatch_request(mut req: Request, web_dir: &Path) {
             Ok(body) => send_result(req, handle_contingency_micro(&body)),
             Err(e) => send_error(req, e),
         }
+        (Method::Get, "/favicon.ico") => {
+            let svg = br##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="6" fill="#08101b"/><path d="M5 11h22M5 21h22" stroke="#38bdf8" stroke-width="3" stroke-linecap="round"/><path d="M12 11l8 10" stroke="#f59e0b" stroke-width="2" stroke-dasharray="2 2"/></svg>"##;
+            let mut resp = Response::from_data(svg.to_vec()).with_status_code(StatusCode(200));
+            if let Ok(h) = Header::from_bytes("Content-Type", "image/svg+xml") {
+                resp.add_header(h);
+            }
+            let _ = req.respond(resp);
+        }
         (Method::Get, _) => serve_static(req, web_dir, path),
         _ => {
             let err = RwError::validation(format!("unsupported route {} {}", req.method(), path));

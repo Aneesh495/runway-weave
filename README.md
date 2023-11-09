@@ -61,3 +61,15 @@ make demo
   - [CLI & Operations Studio Runbook](docs/runbook.md)
   - Walkthroughs: [01 Busy-Bank Closure](docs/walkthroughs/01-busy-bank-closure-walkthrough.md), [02 Rolling Horizon & Hedging](docs/walkthroughs/02-rolling-horizon-freeze-and-hedging.md), [03 Winter De-Ice HOT & Baggage](docs/walkthroughs/03-winter-deice-hot-and-baggage.md), [04 8-Axis Verifier & Neg Controls](docs/walkthroughs/04-independent-verifier-and-neg-controls.md)
   - Architecture Decision Records: [docs/adr/](docs/adr/) (`ADR-001` through `ADR-012`)
+
+## Operations Studio Showcase (Verified Headless Chrome Captures)
+
+Captured directly from live `./target/release/runway-weave serve` sessions via `web/tests/e2e_verify.mjs` (`0` console errors, `0` page errors, `0` HTTP failures, `6/6` client invariant checks OK):
+
+| Operations & Event-Time Rehearsal HUD | Portfolio Distinction Comparison |
+|---|---|
+| ![Operations Studio](docs/captures/01-operations-studio.png) | ![Portfolio Comparison](docs/captures/02-portfolio-compare.png) |
+
+| CTOT Metering & 8-Axis Verifier Matrix | Briefing, Pointwise Audit & G05 Controls |
+|---|---|
+| ![CTOT & 8-Axis Matrix](docs/captures/03-playbook-bags-hot.png) | ![Verifier & Negative Controls](docs/captures/04-verifier-matrix.png) |

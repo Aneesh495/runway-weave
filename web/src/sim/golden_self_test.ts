@@ -32,23 +32,50 @@ export interface ClientSelfTestReport {
   violations: ClientAuditViolation[];
 }
 
-const DEFAULT_RECAT_OCCUPANCY_ARR: Record<string, number> = {
-  SuperHeavy: 58,
-  UpperHeavy: 52,
-  LowerHeavy: 48,
-  UpperMedium: 44,
-  LowerMedium: 42,
-  Light: 38,
-};
+interface RulesetLike {
+  arr_arr_secs: number[][];
+  dep_dep_secs: number[][];
+  arr_dep_secs: number[][];
+  dep_arr_secs: number[][];
+  occupancy_arrival_secs: number[];
+  occupancy_departure_secs: number[];
+}
 
-const DEFAULT_RECAT_OCCUPANCY_DEP: Record<string, number> = {
-  SuperHeavy: 52,
-  UpperHeavy: 48,
-  LowerHeavy: 45,
-  UpperMedium: 40,
-  LowerMedium: 38,
-  Light: 34,
-};
+const DEFAULT_RECAT_OCCUPANCY_ARR: number[] = [58, 54, 50, 46, 44, 40];
+const DEFAULT_RECAT_OCCUPANCY_DEP: number[] = [52, 48, 45, 42, 40, 36];
+
+const DEFAULT_ARR_ARR = [
+  [90, 120, 140, 160, 180, 200],
+  [80, 90, 110, 130, 150, 175],
+  [75, 80, 90, 105, 125, 155],
+  [72, 72, 75, 80, 90, 120],
+  [72, 72, 72, 75, 80, 105],
+  [70, 70, 70, 70, 72, 80],
+];
+const DEFAULT_DEP_DEP = [
+  [90, 120, 140, 160, 180, 180],
+  [75, 90, 105, 125, 140, 150],
+  [70, 75, 85, 100, 120, 135],
+  [65, 65, 65, 70, 80, 100],
+  [65, 65, 65, 65, 70, 90],
+  [60, 60, 60, 60, 60, 65],
+];
+const DEFAULT_ARR_DEP = [
+  [75, 85, 95, 110, 120, 135],
+  [70, 75, 85, 95, 110, 120],
+  [65, 70, 75, 85, 95, 110],
+  [60, 60, 65, 65, 75, 90],
+  [58, 58, 60, 60, 65, 80],
+  [55, 55, 55, 55, 60, 65],
+];
+const DEFAULT_DEP_ARR = [
+  [80, 95, 110, 125, 140, 155],
+  [75, 80, 95, 110, 125, 140],
+  [70, 75, 80, 95, 105, 120],
+  [65, 65, 68, 70, 80, 95],
+  [62, 62, 65, 65, 70, 85],
+  [60, 60, 60, 60, 62, 65],
+];
 
 const WAKE_ORDER: Record<string, number> = {
   SuperHeavy: 0,
@@ -60,6 +87,7 @@ const WAKE_ORDER: Record<string, number> = {
 };
 
 function requiredWakePairGap(
+  ruleset: RulesetLike | undefined,
   leadKind: MovementKind,
   leadWake: string,
   trailKind: MovementKind,
@@ -68,21 +96,15 @@ function requiredWakePairGap(
   const li = WAKE_ORDER[leadWake] ?? 3;
   const ti = WAKE_ORDER[trailWake] ?? 3;
   if (leadKind === "arrival" && trailKind === "arrival") {
-    if (li === 0 && ti >= 3) return 145;
-    if (li === 0 && ti >= 1) return 115;
-    if (li === 1 && ti >= 3) return 120;
-    if (li === 2 && ti >= 4) return 105;
-    return 72;
+    return (ruleset?.arr_arr_secs ?? DEFAULT_ARR_ARR)[li]?.[ti] ?? 72;
   }
   if (leadKind === "departure" && trailKind === "departure") {
-    if (li === 0 && ti >= 3) return 120;
-    if (li === 1 && ti >= 3) return 96;
-    return 60;
+    return (ruleset?.dep_dep_secs ?? DEFAULT_DEP_DEP)[li]?.[ti] ?? 65;
   }
   if (leadKind === "arrival" && trailKind === "departure") {
-    return 55;
+    return (ruleset?.arr_dep_secs ?? DEFAULT_ARR_DEP)[li]?.[ti] ?? 55;
   }
-  return 68;
+  return (ruleset?.dep_arr_secs ?? DEFAULT_DEP_ARR)[li]?.[ti] ?? 60;
 }
 
 function parseClosureWindows(scenario: ScenarioBundle): Array<{
@@ -93,7 +115,14 @@ function parseClosureWindows(scenario: ScenarioBundle): Array<{
   const windows: Array<{ runway: PhysicalRunway; start: number; end: number }> = [];
   for (const ev of scenario.events) {
     const kind = ev.kind as Record<string, unknown>;
-    if ("RunwayClosure" in kind) {
+    if (kind.type === "runway_closure" && kind.window && kind.runway) {
+      const w = kind.window as { start: number; end: number };
+      windows.push({
+        runway: kind.runway as PhysicalRunway,
+        start: w.start,
+        end: w.end,
+      });
+    } else if ("RunwayClosure" in kind) {
       const payload = kind.RunwayClosure as {
         runway: PhysicalRunway;
         window: { start: number; end: number };
@@ -151,16 +180,18 @@ export function runClientGoldenSelfTest(
   }
 
   // 2. Minimum runway occupancy duration check
+  const ruleset = (scenario as unknown as { ruleset?: RulesetLike }).ruleset;
   let occChecked = 0;
   for (const a of plan.assignments) {
     if (a.cancelled) continue;
     const f = fMap.get(a.flight_id);
     if (!f) continue;
     occChecked += 1;
+    const wi = WAKE_ORDER[f.wake] ?? 3;
     const floor =
       f.kind === "arrival"
-        ? (DEFAULT_RECAT_OCCUPANCY_ARR[f.wake] ?? 42)
-        : (DEFAULT_RECAT_OCCUPANCY_DEP[f.wake] ?? 38);
+        ? ((ruleset?.occupancy_arrival_secs ?? DEFAULT_RECAT_OCCUPANCY_ARR)[wi] ?? 44)
+        : ((ruleset?.occupancy_departure_secs ?? DEFAULT_RECAT_OCCUPANCY_DEP)[wi] ?? 40);
     const actualOcc = a.occupancy_end_time - a.touchdown_or_takeoff_time;
     if (actualOcc < floor) {
       violations.push({
@@ -215,7 +246,7 @@ export function runClientGoldenSelfTest(
           detail: `${rwy}: ${trail.flight_id} touches/rolls before ${lead.flight_id} clears runway`,
         });
       }
-      const req = requiredWakePairGap(lf.kind, lf.wake, tf.kind, tf.wake);
+      const req = requiredWakePairGap(ruleset, lf.kind, lf.wake, tf.kind, tf.wake);
       const gap = trail.touchdown_or_takeoff_time - lead.touchdown_or_takeoff_time;
       if (gap < req) {
         violations.push({

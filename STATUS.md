@@ -14,4 +14,5 @@
 - [x] **Interactive TypeScript Studio (`web/`)**: 6 interactive tabs, 14 live HTML5 Canvases, browser-side `runClientGoldenSelfTest`, Scenario Composer Wizard, Snapshot Comparison Diff Store, Playbook Drawer, and Printable Briefing exporter.
 - [x] **Code Scale & Hygiene**: `30,218` substantive production source lines (`36,999` raw lines) verified via `scripts/loc_audit.py`; 0 em-dash lint errors (`scripts/lint_docs.py`).
 - [x] **Documentation & Diagrams**: 12 Graphviz `.dot` diagrams rendered to SVG/PNG, 12 ADRs, 4 source-linked walkthroughs, full `docs/` specs.
-- [ ] **Browser E2E Capture & GitHub Release**: Real headless Chrome verification screenshots + `v1.0.0` multi-platform GitHub Actions release verification.
+- [x] **Browser E2E Verification & Captures**: Verified across all 6 Operations Studio tabs via headless Chrome Playwright (`web/tests/e2e_verify.mjs`) with 0 console/page/HTTP errors, `6/6 CHECKS OK` browser golden audit, and 4 UI captures in `docs/captures/`.
+- [x] **Multi-Platform Release Workflow**: `.github/workflows/release.yml` builds Linux x86_64 and macOS arm64 binaries, web bundles, evidence bundles, and `SHA256SUMS-*.txt` manifests on annotated `v*` tags.
